@@ -55,15 +55,17 @@ Full architectural, technical, and mechanical documentation is available in [`do
 
 ---
 
-## Levels
+## Levels & Puzzle Mechanics
 
-| Level | Name | Theme | Par Time | Optimal Removals | Mechanic |
-|---|---|---|---|---|---|
-| 1 | **Baby Steps** | Meadow | 10s | 1 | Straight track corridor - tutorial |
-| 2 | **First Bend** | Meadow | 12s | 2 | 90-degree turn with 45-degree corner deflector |
-| 3 | **Fork in the Road** | Autumn | 15s | 3 | Diverging tracks - clearing obstacles on the correct branch |
-| 4 | **Up & Over** | Snowy | 16s | 4 | Gentle 15-degree elevation rise testing momentum |
-| 5 | **The Gauntlet** | Volcanic | 25s | 6 | Complex 3-turn 3D maze with multiple obstacles |
+Each level introduces genuine puzzle deduction — not all golden blocks should be removed! Guardrail blocks, trap corridors, and decoy blocks must be identified to achieve 3-star mastery:
+
+| Level | Name | Theme | Par Time | Optimal Removals | Total Removable | Mechanic |
+|---|---|---|---|---|---|---|
+| 1 | **Baby Steps** | Meadow | 6s | 1 | 2 | Straight corridor; tutorial on ignoring decoy blocks |
+| 2 | **First Bend** | Meadow | 8s | 2 | 4 | 90-degree corner with corner deflector & side decoy blocks |
+| 3 | **Fork in the Road** | Autumn | 10s | 3 | 5 | Diverging paths; avoiding dead-end trap corridors |
+| 4 | **Up & Over** | Snowy | 8s | 3 | 5 | Elevation rise where protective guardrails must stay intact |
+| 5 | **The Gauntlet** | Volcanic | 14s | 5 | 8 | 3D maze combining successive 90-degree reflections & decoys |
 
 ---
 

@@ -4,10 +4,10 @@ const level5: LevelData = {
   id: 5,
   name: 'The Gauntlet',
   theme: 'volcanic',
-  parTime: 25,
-  optimalRemovals: 6,
-  timeLimit: 60,
-  description: 'The ultimate voxel maze',
+  parTime: 14,
+  optimalRemovals: 5,
+  timeLimit: 30,
+  description: 'The ultimate voxel maze — choose your removals wisely!',
   ballStart: [0, 1.5, -4],
   finishPosition: [1, 0.5, 4],
   launchDirection: [0, 0, 1],
@@ -67,20 +67,11 @@ const level5: LevelData = {
     })),
 
     // Segment 2 Walls
-    // Top wall (z = -1, x = 2 to 4)
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: `wall-x1-top-${i}`,
-      position: [i + 2, 0.5, -1] as [number, number, number],
-      type: 'static' as const,
-      color: '#5a9c5a',
-    })),
-    // Bottom wall (z = 1, x = 1 to 2)
-    ...Array.from({ length: 2 }, (_, i) => ({
-      id: `wall-x1-bottom-${i}`,
-      position: [i + 1, 0.5, 1] as [number, number, number],
-      type: 'static' as const,
-      color: '#5a9c5a',
-    })),
+    // Top wall (z = -1, x = 2 and 4; x = 3 is decoy removable-decoy-1)
+    { id: 'wall-x1-top-0', position: [2, 0.5, -1], type: 'static' as const, color: '#5a9c5a' },
+    { id: 'wall-x1-top-2', position: [4, 0.5, -1], type: 'static' as const, color: '#5a9c5a' },
+    // Bottom wall (z = 1, x = 2; x = 1 is decoy removable-decoy-2)
+    { id: 'wall-x1-bottom-1', position: [2, 0.5, 1], type: 'static' as const, color: '#5a9c5a' },
 
     // Segment 3 Walls
     // Left wall (x = 2, z = 2 to 3)
@@ -90,13 +81,11 @@ const level5: LevelData = {
       type: 'static' as const,
       color: '#5a9c5a',
     })),
-    // Right outer wall (x = 4, z = 1 to 5)
-    ...Array.from({ length: 5 }, (_, i) => ({
-      id: `wall-z2-right-${i}`,
-      position: [4, 0.5, i + 1] as [number, number, number],
-      type: 'static' as const,
-      color: '#5a9c5a',
-    })),
+    // Right outer wall (x = 4, z = 1, 2, 4, 5; z = 3 is decoy removable-decoy-3)
+    { id: 'wall-z2-right-0', position: [4, 0.5, 1], type: 'static' as const, color: '#5a9c5a' },
+    { id: 'wall-z2-right-1', position: [4, 0.5, 2], type: 'static' as const, color: '#5a9c5a' },
+    { id: 'wall-z2-right-3', position: [4, 0.5, 4], type: 'static' as const, color: '#5a9c5a' },
+    { id: 'wall-z2-right-4', position: [4, 0.5, 5], type: 'static' as const, color: '#5a9c5a' },
 
     // Segment 4 Walls
     // Wall behind finish (x = 0, z = 4)
@@ -142,13 +131,17 @@ const level5: LevelData = {
       color: '#4ade80',
     },
 
-    // Removable Obstacles (well spaced along straight corridors)
+    // Removable Obstacles — 5 essential path blocks
     { id: 'removable-0', position: [0, 0.5, -3], type: 'removable', color: '#FFD700' },
     { id: 'removable-1', position: [0, 0.5, -1], type: 'removable', color: '#FFD700' },
     { id: 'removable-2', position: [2, 0.5, 0], type: 'removable', color: '#FFD700' },
     { id: 'removable-3', position: [3, 0.5, 2], type: 'removable', color: '#FFD700' },
-    { id: 'removable-4', position: [3, 0.5, 3], type: 'removable', color: '#FFD700' },
-    { id: 'removable-5', position: [2, 0.5, 4], type: 'removable', color: '#FFD700' },
+    { id: 'removable-4', position: [2, 0.5, 4], type: 'removable', color: '#FFD700' },
+
+    // Decoy Removable Blocks (removing them loses 3 stars / wastes removals)
+    { id: 'removable-decoy-1', position: [3, 0.5, -1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-decoy-2', position: [1, 0.5, 1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-decoy-3', position: [4, 0.5, 3], type: 'removable', color: '#FFD700' },
   ],
 };
 

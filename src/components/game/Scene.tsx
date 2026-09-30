@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, Environment } from '@react-three/drei';
+import { OrbitControls, Environment, Stars } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Physics } from '@react-three/rapier';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
@@ -45,6 +45,8 @@ export function Scene({ level }: SceneProps) {
       style={{ width: '100%', height: '100%' }}
     >
       <color attach="background" args={['#050807']} />
+      <fog attach="fog" args={['#050807', 25, 70]} />
+      <Stars radius={70} depth={40} count={600} factor={3} saturation={0} fade speed={0.6} />
       <ambientLight intensity={0.7} />
       <directionalLight
         position={[12, 18, 12]}

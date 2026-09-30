@@ -38,49 +38,60 @@ function App() {
   const handleNextLevel = () => startLevel(Math.min(currentLevelId + 1, 5));
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden', background: '#0f0f1a' }}>
-      {screen === 'MENU' && (
-        <MainMenu
-          onPlay={() => startLevel(1)}
-          onLevelSelect={goToLevelSelect}
-        />
-      )}
-
-      {screen === 'LEVEL_SELECT' && (
-        <LevelSelect
-          onSelectLevel={startLevel}
-          onBack={goToMenu}
-        />
-      )}
-
-      {screen === 'GAME' && (
-        <>
-          <Suspense fallback={
-            <div className="absolute inset-0 flex items-center justify-center text-white text-2xl">
-              Loading physics...
+    <div className="w-screen h-[100dvh] relative overflow-hidden bg-[#050807] select-none text-white font-sans">
+      {/* 3D Scene Viewport Layer — persistent canvas prevents WASM/WebGL teardown */}
+      <div
+        className={`absolute inset-0 transition-opacity duration-200 ${
+          screen === 'GAME' ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none -z-10'
+        }`}
+      >
+        <Suspense
+          fallback={
+            <div className="absolute inset-0 flex items-center justify-center text-emerald-400 font-mono text-sm tracking-wider">
+              Initializing voxel engine...
             </div>
-          }>
-            <Scene level={currentLevel} />
-          </Suspense>
+          }
+        >
+          <Scene level={currentLevel} />
+        </Suspense>
 
-          <HUD onReset={handleReset} onMenu={goToLevelSelect} />
+        {screen === 'GAME' && <HUD onReset={handleReset} onMenu={goToLevelSelect} />}
 
-          {phase === 'WIN' && (
-            <WinScreen
-              level={currentLevel}
-              onNextLevel={handleNextLevel}
-              onRetry={handleReset}
-              onMenu={goToLevelSelect}
-            />
-          )}
+        {screen === 'GAME' && phase === 'WIN' && (
+          <WinScreen
+            level={currentLevel}
+            onNextLevel={handleNextLevel}
+            onRetry={handleReset}
+            onMenu={goToLevelSelect}
+          />
+        )}
 
-          {phase === 'FAIL' && (
-            <FailScreen
-              onRetry={handleReset}
-              onMenu={goToLevelSelect}
-            />
-          )}
-        </>
+        {screen === 'GAME' && phase === 'FAIL' && (
+          <FailScreen
+            onRetry={handleReset}
+            onMenu={goToLevelSelect}
+          />
+        )}
+      </div>
+
+      {/* Main Menu Fullscreen Screen */}
+      {screen === 'MENU' && (
+        <div className="absolute inset-0 z-20">
+          <MainMenu
+            onPlay={() => startLevel(1)}
+            onLevelSelect={goToLevelSelect}
+          />
+        </div>
+      )}
+
+      {/* Level Selection Fullscreen Screen */}
+      {screen === 'LEVEL_SELECT' && (
+        <div className="absolute inset-0 z-20">
+          <LevelSelect
+            onSelectLevel={startLevel}
+            onBack={goToMenu}
+          />
+        </div>
       )}
     </div>
   );

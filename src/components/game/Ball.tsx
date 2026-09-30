@@ -39,8 +39,8 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
 
     if (phase === 'ROLLING' && !hasLaunched.current && rigidBodyRef.current) {
       hasLaunched.current = true;
-      // Controlled, natural rolling speed — not cannonball launch
-      const rollSpeed = 3.0;
+      // Brisk, dynamic, satisfying rolling speed — fast and engaging
+      const rollSpeed = 5.2;
       rigidBodyRef.current.setLinvel(
         {
           x: launchDirection[0] * rollSpeed,
@@ -61,7 +61,7 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
     const dx = pos.x - finishPosition[0];
     const dz = pos.z - finishPosition[2];
     const distToFinish = Math.sqrt(dx * dx + dz * dz);
-    if (distToFinish < 0.85 && Math.abs(pos.y - finishPosition[1]) < 1.0 && !hasWon.current) {
+    if (distToFinish < 0.95 && Math.abs(pos.y - finishPosition[1]) < 1.2 && !hasWon.current) {
       hasWon.current = true;
       audioManager.playLevelComplete(sfxVolume, muted);
       setPhase('WIN');
@@ -82,18 +82,18 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
       colliders="ball"
       mass={1.5}
       restitution={0.15}
-      friction={0.6}
-      linearDamping={0.12}
-      angularDamping={0.15}
+      friction={0.5}
+      linearDamping={0.04}
+      angularDamping={0.05}
       ccd={true}
     >
       <mesh castShadow>
         <sphereGeometry args={[BALL_RADIUS, 32, 32]} />
         <meshStandardMaterial
-          color="#D4D4D8"
-          metalness={0.92}
-          roughness={0.08}
-          envMapIntensity={1.2}
+          color="#E4E4E7"
+          metalness={0.94}
+          roughness={0.06}
+          envMapIntensity={1.3}
         />
       </mesh>
     </RigidBody>

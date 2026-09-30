@@ -2,6 +2,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useProgressStore } from '../../store/progressStore';
 import { StarDisplay } from '../hud/StarDisplay';
 import { calculateStars } from '../../hooks/useStarRating';
+import { TrophyIcon, ArrowRightIcon, RetryIcon, MenuIcon, CheckIcon } from './Icons';
 import { useEffect } from 'react';
 import type { LevelData } from '../../levels/types';
 
@@ -22,69 +23,100 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
     if (level.id < 5) unlockLevel(level.id + 1);
   }, [level.id, stars, saveStars, unlockLevel]);
 
+  const underTime = elapsedTime <= level.parTime;
+  const underRemovals = removedBlockIds.size <= level.optimalRemovals;
+
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-md z-50 pointer-events-auto p-4 select-none">
-      <div className="bg-neutral-900 border border-emerald-500/30 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl shadow-emerald-950/50">
-        {/* Trophy SVG Icon */}
-        <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8">
-            <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" />
-          </svg>
+    <div className="absolute inset-0 flex items-center justify-center bg-black/85 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto">
+      <div className="glass-panel-glow border-emerald-500/40 rounded-3xl p-6 sm:p-8 max-w-sm sm:max-w-md w-full text-center shadow-2xl relative my-auto animate-in fade-in zoom-in-95 duration-200">
+        {/* Glow halo */}
+        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
+
+        {/* Celebration Trophy Icon */}
+        <div className="relative w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-b from-emerald-500/20 to-green-500/5 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shadow-xl shadow-emerald-950/80">
+          <TrophyIcon className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-400" />
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Level Complete!</h2>
-        <p className="text-sm text-neutral-400 mt-1 mb-5">{level.name}</p>
+        {/* Level Name & Title */}
+        <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-400 font-bold bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800/50">
+          Level {level.id} Cleared
+        </span>
+        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1.5">
+          {level.name}
+        </h2>
 
-        {/* Stars */}
-        <div className="flex justify-center mb-6">
+        {/* Star Rating Presentation */}
+        <div className="flex justify-center my-4">
           <StarDisplay stars={stars} size="lg" />
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <div className="bg-neutral-850 border border-neutral-800 rounded-2xl p-3">
-            <div className="text-emerald-400 font-bold font-mono text-xl">{elapsedTime.toFixed(1)}s</div>
-            <div className="text-xs text-neutral-400 mt-0.5">Time</div>
+        {/* Objectives / Performance Breakdown */}
+        <div className="grid grid-cols-2 gap-2.5 mb-5 text-left">
+          {/* Time Stat Card */}
+          <div className="glass-panel rounded-2xl p-3 border-neutral-800">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-neutral-400 font-medium">Clear Time</span>
+              {underTime && <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />}
+            </div>
+            <div className="text-lg sm:text-xl font-black font-mono text-white mt-0.5">
+              {elapsedTime.toFixed(1)}s
+            </div>
+            <div className="text-[10px] text-neutral-500 mt-0.5 font-mono">
+              Par: {level.parTime}s
+            </div>
           </div>
-          <div className="bg-neutral-850 border border-neutral-800 rounded-2xl p-3">
-            <div className="text-white font-bold font-mono text-xl">{removedBlockIds.size}</div>
-            <div className="text-xs text-neutral-400 mt-0.5">Blocks Removed</div>
+
+          {/* Blocks Removed Stat Card */}
+          <div className="glass-panel rounded-2xl p-3 border-neutral-800">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-neutral-400 font-medium">Blocks</span>
+              {underRemovals && <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />}
+            </div>
+            <div className="text-lg sm:text-xl font-black font-mono text-white mt-0.5">
+              {removedBlockIds.size}
+            </div>
+            <div className="text-[10px] text-neutral-500 mt-0.5 font-mono">
+              Optimal: {level.optimalRemovals}
+            </div>
           </div>
         </div>
 
         {/* Action Buttons */}
         <div className="flex flex-col gap-2.5">
-          {level.id < 5 && (
+          {level.id < 5 ? (
             <button
-              onPointerDown={onNextLevel}
-              className="w-full min-h-[50px] bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-bold text-base rounded-xl py-3 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60"
+              onClick={onNextLevel}
+              className="w-full min-h-[52px] sm:min-h-[56px] px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-green-500 hover:from-emerald-400 hover:to-green-400 text-neutral-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/60 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 border-b-4 border-emerald-700"
             >
-              Next Level
-              <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-                <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
-              </svg>
+              <span>NEXT LEVEL</span>
+              <ArrowRightIcon className="w-5 h-5 text-neutral-950" />
+            </button>
+          ) : (
+            <button
+              onClick={onMenu}
+              className="w-full min-h-[52px] sm:min-h-[56px] px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-green-500 hover:from-emerald-400 hover:to-green-400 text-neutral-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/60 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 border-b-4 border-emerald-700"
+            >
+              <span>ALL LEVELS CLEARED!</span>
             </button>
           )}
 
-          <button
-            onPointerDown={onRetry}
-            className="w-full min-h-[46px] bg-neutral-800 hover:bg-neutral-750 text-neutral-200 hover:text-white font-semibold rounded-xl py-2.5 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border border-neutral-700/60"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-emerald-400">
-              <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
-            </svg>
-            Restart Level
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={onRetry}
+              className="min-h-[46px] px-4 rounded-xl glass-panel hover:bg-neutral-800 text-neutral-200 hover:text-white font-semibold text-xs sm:text-sm border border-neutral-700/60 active:scale-95 transition-all flex items-center justify-center gap-2"
+            >
+              <RetryIcon className="w-4 h-4 text-emerald-400" />
+              <span>Retry</span>
+            </button>
 
-          <button
-            onPointerDown={onMenu}
-            className="w-full min-h-[42px] text-neutral-400 hover:text-neutral-200 font-medium rounded-xl py-2 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
-            </svg>
-            Level Select
-          </button>
+            <button
+              onClick={onMenu}
+              className="min-h-[46px] px-4 rounded-xl glass-panel hover:bg-neutral-800 text-neutral-200 hover:text-white font-semibold text-xs sm:text-sm border border-neutral-700/60 active:scale-95 transition-all flex items-center justify-center gap-2"
+            >
+              <MenuIcon className="w-4 h-4 text-neutral-400" />
+              <span>Levels</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

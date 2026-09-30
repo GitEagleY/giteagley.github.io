@@ -4,10 +4,10 @@ const level2: LevelData = {
   id: 2,
   name: 'First Bend',
   theme: 'meadow',
-  parTime: 12,
+  parTime: 8,
   optimalRemovals: 2,
-  timeLimit: 30,
-  description: 'Make it turn!',
+  timeLimit: 25,
+  description: 'Navigate the 90-degree corner — avoid decoy blocks!',
   ballStart: [0, 1.5, -4],
   finishPosition: [4, 0.5, 0],
   launchDirection: [0, 0, 1],
@@ -28,8 +28,9 @@ const level2: LevelData = {
       type: 'floor' as const,
       color: '#3a8c3a',
     })),
-    // Left outer wall along Z (x = -1, z = -4 to 1)
-    ...Array.from({ length: 6 }, (_, i) => ({
+
+    // Left outer wall along Z (x = -1, excluding z = -1 where decoy sits)
+    ...[0, 1, 2, 4, 5].map((i) => ({
       id: `wall-z-left-${i}`,
       position: [-1, 0.5, i - 4] as [number, number, number],
       type: 'static' as const,
@@ -42,8 +43,8 @@ const level2: LevelData = {
       type: 'static' as const,
       color: '#5a9c5a',
     })),
-    // Top wall along X (z = -1, x = 2 to 4)
-    ...Array.from({ length: 3 }, (_, i) => ({
+    // Top wall along X (z = -1, excluding x = 3 where decoy sits)
+    ...[0, 2].map((i) => ({
       id: `wall-x-top-${i}`,
       position: [i + 2, 0.5, -1] as [number, number, number],
       type: 'static' as const,
@@ -66,9 +67,14 @@ const level2: LevelData = {
       type: 'static',
       color: '#4ade80',
     },
-    // Removable obstacles
+
+    // Essential obstacles (must remove these 2)
     { id: 'removable-0', position: [0, 0.5, -2], type: 'removable', color: '#FFD700' },
     { id: 'removable-1', position: [2, 0.5, 0], type: 'removable', color: '#FFD700' },
+
+    // Optional / Decoy puzzle blocks (leave them alone for 3 stars!)
+    { id: 'removable-decoy-1', position: [3, 0.5, -1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-decoy-2', position: [-1, 0.5, -1], type: 'removable', color: '#FFD700' },
   ],
 };
 

@@ -4,10 +4,10 @@ const level3: LevelData = {
   id: 3,
   name: 'Fork in the Road',
   theme: 'autumn',
-  parTime: 15,
+  parTime: 10,
   optimalRemovals: 3,
-  timeLimit: 35,
-  description: 'Choose the right path!',
+  timeLimit: 25,
+  description: 'Deduce the true path — dead ends contain decoy traps!',
   ballStart: [0, 1.5, -4],
   finishPosition: [-3, 0.5, 3],
   launchDirection: [0, 0, 1],
@@ -70,8 +70,8 @@ const level3: LevelData = {
       type: 'static' as const,
       color: '#5a9c5a',
     })),
-    // Outer wall along +z (x = -4, z = 1 to 3)
-    ...Array.from({ length: 3 }, (_, i) => ({
+    // Outer wall along +z (x = -4, z = 1 and 3, leaving z = 2 for decoy block)
+    ...[0, 2].map((i) => ({
       id: `wall-left-out-${i}`,
       position: [-4, 0.5, i + 1] as [number, number, number],
       type: 'static' as const,
@@ -87,7 +87,7 @@ const level3: LevelData = {
     // End wall behind finish (x = -3, z = 4)
     { id: 'wall-finish-end', position: [-3, 0.5, 4], type: 'static', color: '#5a9c5a' },
 
-    // Splitter block at fork: reflects ball towards -X (left)
+    // Splitter block at fork: reflects ball towards -X (left true path)
     {
       id: 'splitter',
       position: [0, 0.5, 0.5],
@@ -104,10 +104,14 @@ const level3: LevelData = {
       color: '#4ade80',
     },
 
-    // Removable obstacles
+    // Essential path obstacles (MUST remove these 3 to reach finish)
     { id: 'removable-0', position: [0, 0.5, -2], type: 'removable', color: '#FFD700' },
     { id: 'removable-1', position: [-2, 0.5, 0], type: 'removable', color: '#FFD700' },
     { id: 'removable-2', position: [-3, 0.5, 2], type: 'removable', color: '#FFD700' },
+
+    // Decoy / Trap blocks (optional to remove — wastes removals if clicked!)
+    { id: 'removable-trap-right', position: [2, 0.5, 0], type: 'removable', color: '#FFD700' },
+    { id: 'removable-decoy-left', position: [-4, 0.5, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 

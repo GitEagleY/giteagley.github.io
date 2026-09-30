@@ -1,3 +1,5 @@
+import { AlertCircleIcon, RetryIcon, MenuIcon } from './Icons';
+
 interface FailScreenProps {
   onRetry: () => void;
   onMenu: () => void;
@@ -5,36 +7,38 @@ interface FailScreenProps {
 
 export function FailScreen({ onRetry, onMenu }: FailScreenProps) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-md z-50 pointer-events-auto p-4 select-none">
-      <div className="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl">
-        <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-emerald-400">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-          </svg>
+    <div className="absolute inset-0 flex items-center justify-center bg-black/85 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto">
+      <div className="glass-panel-glow border-red-500/30 rounded-3xl p-6 sm:p-8 max-w-sm sm:max-w-md w-full text-center shadow-2xl relative my-auto animate-in fade-in zoom-in-95 duration-200">
+        {/* Glow halo */}
+        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-32 h-32 bg-red-500/15 rounded-full blur-2xl pointer-events-none" />
+
+        {/* Dropped Icon */}
+        <div className="relative w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 rounded-3xl bg-neutral-900 border border-red-500/40 flex items-center justify-center text-red-400 shadow-xl shadow-red-950/60">
+          <AlertCircleIcon className="w-8 h-8 sm:w-10 sm:h-10 text-red-400" />
         </div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Ball Dropped</h2>
-        <p className="text-sm text-neutral-400 mt-2 mb-6">
-          The ball fell off the track. Try removing different blocks to guide it safely.
+
+        {/* Title & Diagnostic Hint */}
+        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Ball Dropped</h2>
+        <p className="text-xs sm:text-sm text-neutral-400 mt-2 mb-6 font-medium leading-relaxed">
+          The ball plunged into the void. Tap golden blocks to open safe channels and guide it along the path.
         </p>
 
+        {/* Actions */}
         <div className="flex flex-col gap-2.5">
           <button
-            onPointerDown={onRetry}
-            className="w-full min-h-[48px] bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-bold text-base rounded-xl py-2.5 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60"
+            onClick={onRetry}
+            className="w-full min-h-[52px] sm:min-h-[56px] px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-green-500 hover:from-emerald-400 hover:to-green-400 text-neutral-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/60 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 border-b-4 border-emerald-700"
           >
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-              <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
-            </svg>
-            Restart Level
+            <RetryIcon className="w-5 h-5 text-neutral-950" />
+            <span>RESTART LEVEL</span>
           </button>
+
           <button
-            onPointerDown={onMenu}
-            className="w-full min-h-[42px] text-neutral-400 hover:text-neutral-200 font-medium rounded-xl py-2 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm"
+            onClick={onMenu}
+            className="w-full min-h-[46px] px-4 rounded-xl glass-panel hover:bg-neutral-800 text-neutral-300 hover:text-white font-semibold text-xs sm:text-sm border border-neutral-700/60 active:scale-95 transition-all flex items-center justify-center gap-2"
           >
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
-            </svg>
-            Level Select
+            <MenuIcon className="w-4 h-4 text-neutral-400" />
+            <span>Level Select</span>
           </button>
         </div>
       </div>
