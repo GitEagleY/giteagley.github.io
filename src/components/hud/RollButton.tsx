@@ -22,11 +22,11 @@ export function RollButton() {
         text-white font-bold text-2xl rounded-2xl shadow-2xl
         border-b-4 border-emerald-700
         transition-all duration-150 select-none
-        flex items-center gap-3
+        flex items-center gap-3 justify-center
       "
       style={{ WebkitTapHighlightColor: 'transparent' }}
     >
-      <span>▶</span>
+      <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path d="M8 5v14l11-7z"/></svg>
       <span>Roll!</span>
     </button>
   );

@@ -4,7 +4,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: '/voxel-rolling/',
+  // Root path for username.github.io without subdirectories
+  base: '/',
   build: {
     rollupOptions: {
       output: {

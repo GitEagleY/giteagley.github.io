@@ -23,16 +23,25 @@ export const useGameStore = create<GameState>()((set) => ({
   elapsedTime: 0,
   ballReady: false,
   setPhase: (phase) => set({ phase }),
-  setCurrentLevel: (id) => set({ currentLevelId: id, removedBlockIds: new Set(), elapsedTime: 0 }),
-  removeBlock: (id) => set((state) => ({
-    removedBlockIds: new Set([...state.removedBlockIds, id]),
-  })),
-  resetLevel: () => set(() => ({
-    removedBlockIds: new Set(),
-    elapsedTime: 0,
-    phase: 'PLAYING',
-    ballReady: false,
-  })),
+  setCurrentLevel: (id) =>
+    set({
+      currentLevelId: id,
+      phase: 'PLAYING',
+      removedBlockIds: new Set(),
+      elapsedTime: 0,
+      ballReady: false,
+    }),
+  removeBlock: (id) =>
+    set((state) => ({
+      removedBlockIds: new Set([...state.removedBlockIds, id]),
+    })),
+  resetLevel: () =>
+    set(() => ({
+      removedBlockIds: new Set(),
+      elapsedTime: 0,
+      phase: 'PLAYING',
+      ballReady: false,
+    })),
   setElapsedTime: (t) => set({ elapsedTime: t }),
   setBallReady: (ready) => set({ ballReady: ready }),
 }));

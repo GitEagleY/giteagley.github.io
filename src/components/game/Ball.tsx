@@ -28,7 +28,10 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
       hasFailed.current = false;
       hasWon.current = false;
       if (rigidBodyRef.current) {
-        rigidBodyRef.current.setTranslation({ x: startPosition[0], y: startPosition[1], z: startPosition[2] }, true);
+        rigidBodyRef.current.setTranslation(
+          { x: startPosition[0], y: startPosition[1], z: startPosition[2] },
+          true
+        );
         rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
         rigidBodyRef.current.setAngvel({ x: 0, y: 0, z: 0 }, true);
       }
@@ -36,12 +39,13 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
 
     if (phase === 'ROLLING' && !hasLaunched.current && rigidBodyRef.current) {
       hasLaunched.current = true;
-      const speed = 6;
-      rigidBodyRef.current.applyImpulse(
+      // Controlled, natural rolling speed — not cannonball launch
+      const rollSpeed = 3.0;
+      rigidBodyRef.current.setLinvel(
         {
-          x: launchDirection[0] * speed,
-          y: launchDirection[1] * speed,
-          z: launchDirection[2] * speed,
+          x: launchDirection[0] * rollSpeed,
+          y: (launchDirection[1] || 0) * rollSpeed,
+          z: launchDirection[2] * rollSpeed,
         },
         true
       );
@@ -53,17 +57,17 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
 
     const pos = rigidBodyRef.current.translation();
 
-    // Win detection
+    // Win detection: proximity to finish position
     const dx = pos.x - finishPosition[0];
     const dz = pos.z - finishPosition[2];
     const distToFinish = Math.sqrt(dx * dx + dz * dz);
-    if (distToFinish < 1.0 && !hasWon.current) {
+    if (distToFinish < 0.85 && Math.abs(pos.y - finishPosition[1]) < 1.0 && !hasWon.current) {
       hasWon.current = true;
       audioManager.playLevelComplete(sfxVolume, muted);
       setPhase('WIN');
     }
 
-    // Fail detection (fell off)
+    // Fail detection (fell off the world)
     if (pos.y < FAIL_Y_THRESHOLD && !hasFailed.current) {
       hasFailed.current = true;
       audioManager.playBallFall(sfxVolume, muted);
@@ -75,19 +79,21 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
     <RigidBody
       ref={rigidBodyRef}
       position={startPosition}
-      restitution={0.3}
-      friction={0.8}
-      linearDamping={0.1}
-      angularDamping={0.1}
       colliders="ball"
+      mass={1.5}
+      restitution={0.15}
+      friction={0.6}
+      linearDamping={0.12}
+      angularDamping={0.15}
+      ccd={true}
     >
       <mesh castShadow>
         <sphereGeometry args={[BALL_RADIUS, 32, 32]} />
         <meshStandardMaterial
-          color="#C8C8C8"
-          metalness={0.95}
-          roughness={0.05}
-          envMapIntensity={1}
+          color="#D4D4D8"
+          metalness={0.92}
+          roughness={0.08}
+          envMapIntensity={1.2}
         />
       </mesh>
     </RigidBody>

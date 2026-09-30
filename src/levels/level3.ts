@@ -6,56 +6,108 @@ const level3: LevelData = {
   theme: 'autumn',
   parTime: 15,
   optimalRemovals: 3,
-  timeLimit: 30,
+  timeLimit: 35,
   description: 'Choose the right path!',
   ballStart: [0, 1.5, -4],
   finishPosition: [-3, 0.5, 3],
   launchDirection: [0, 0, 1],
   blocks: [
+    // Initial straight path floor (z = -4 to 0)
     ...Array.from({ length: 5 }, (_, i) => ({
-      id: `floor-start-${i}`, position: [0, 0, i - 4] as [number, number, number], type: 'floor' as const, color: '#3a8c3a',
+      id: `floor-start-${i}`,
+      position: [0, 0, i - 4] as [number, number, number],
+      type: 'floor' as const,
+      color: '#3a8c3a',
     })),
-    // Left branch (correct)
+    // Left branch floor (x = -1 to -3, z = 0)
     ...Array.from({ length: 3 }, (_, i) => ({
-      id: `floor-left-x-${i}`, position: [-i - 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#3a8c3a',
+      id: `floor-left-x-${i}`,
+      position: [-i - 1, 0, 0] as [number, number, number],
+      type: 'floor' as const,
+      color: '#3a8c3a',
     })),
+    // Left branch turn floor towards +z (x = -3, z = 1 to 3)
     ...Array.from({ length: 3 }, (_, i) => ({
-      id: `floor-left-z-${i}`, position: [-3, 0, i + 1] as [number, number, number], type: 'floor' as const, color: '#3a8c3a',
+      id: `floor-left-z-${i}`,
+      position: [-3, 0, i + 1] as [number, number, number],
+      type: 'floor' as const,
+      color: '#3a8c3a',
     })),
-    // Right branch (dead end)
+    // Right branch floor (dead end leading into void)
     ...Array.from({ length: 3 }, (_, i) => ({
-      id: `floor-right-x-${i}`, position: [i + 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#3a8c3a',
+      id: `floor-right-x-${i}`,
+      position: [i + 1, 0, 0] as [number, number, number],
+      type: 'floor' as const,
+      color: '#3a8c3a',
     })),
-    
-    // Walls for start
+
+    // Start walls (x = -1 and x = 1, z = -4 to -1)
     ...Array.from({ length: 4 }, (_, i) => ({
-      id: `wall-start-left-${i}`, position: [-1, 0.5, i - 4] as [number, number, number], type: 'static' as const, color: '#5a9c5a',
+      id: `wall-start-left-${i}`,
+      position: [-1, 0.5, i - 4] as [number, number, number],
+      type: 'static' as const,
+      color: '#5a9c5a',
     })),
     ...Array.from({ length: 4 }, (_, i) => ({
-      id: `wall-start-right-${i}`, position: [1, 0.5, i - 4] as [number, number, number], type: 'static' as const, color: '#5a9c5a',
+      id: `wall-start-right-${i}`,
+      position: [1, 0.5, i - 4] as [number, number, number],
+      type: 'static' as const,
+      color: '#5a9c5a',
     })),
-    
-    // Walls for left branch
-    ...Array.from({ length: 4 }, (_, i) => ({
-      id: `wall-left-top-${i}`, position: [-i - 1, 0.5, -1] as [number, number, number], type: 'static' as const, color: '#5a9c5a',
+
+    // Left branch walls
+    // Top wall (z = -1, x = -2 to -4)
+    ...Array.from({ length: 3 }, (_, i) => ({
+      id: `wall-left-top-${i}`,
+      position: [-i - 2, 0.5, -1] as [number, number, number],
+      type: 'static' as const,
+      color: '#5a9c5a',
     })),
+    // Bottom wall of left corridor (z = 1, x = -1 to -2)
     ...Array.from({ length: 2 }, (_, i) => ({
-      id: `wall-left-bottom-${i}`, position: [-i - 1, 0.5, 1] as [number, number, number], type: 'static' as const, color: '#5a9c5a',
+      id: `wall-left-bottom-${i}`,
+      position: [-i - 1, 0.5, 1] as [number, number, number],
+      type: 'static' as const,
+      color: '#5a9c5a',
     })),
-    ...Array.from({ length: 4 }, (_, i) => ({
-      id: `wall-left-out-${i}`, position: [-4, 0.5, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a',
-    })),
+    // Outer wall along +z (x = -4, z = 1 to 3)
     ...Array.from({ length: 3 }, (_, i) => ({
-      id: `wall-left-in-${i}`, position: [-2, 0.5, i + 1] as [number, number, number], type: 'static' as const, color: '#5a9c5a',
+      id: `wall-left-out-${i}`,
+      position: [-4, 0.5, i + 1] as [number, number, number],
+      type: 'static' as const,
+      color: '#5a9c5a',
     })),
+    // Inner wall along +z (x = -2, z = 2 to 3)
+    ...Array.from({ length: 2 }, (_, i) => ({
+      id: `wall-left-in-${i}`,
+      position: [-2, 0.5, i + 2] as [number, number, number],
+      type: 'static' as const,
+      color: '#5a9c5a',
+    })),
+    // End wall behind finish (x = -3, z = 4)
+    { id: 'wall-finish-end', position: [-3, 0.5, 4], type: 'static', color: '#5a9c5a' },
 
-    // Splitter block
-    { id: 'splitter', position: [0, 0.5, 1], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#5a9c5a' },
+    // Splitter block at fork: reflects ball towards -X (left)
+    {
+      id: 'splitter',
+      position: [0, 0.5, 0.5],
+      rotation: [0, Math.PI / 4, 0],
+      type: 'static',
+      color: '#4ade80',
+    },
+    // Left bumper to reflect ball from -X to +Z towards finish
+    {
+      id: 'bounce-left',
+      position: [-3, 0.5, -0.4],
+      rotation: [0, Math.PI / 4, 0],
+      type: 'static',
+      color: '#4ade80',
+    },
 
-    // Removable blocks
+    // Removable obstacles
     { id: 'removable-0', position: [0, 0.5, -2], type: 'removable', color: '#FFD700' },
     { id: 'removable-1', position: [-2, 0.5, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-2', position: [-3, 0.5, 1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-2', position: [-3, 0.5, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 

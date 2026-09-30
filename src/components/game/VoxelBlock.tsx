@@ -59,7 +59,11 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
         castShadow
         receiveShadow
       >
-        <boxGeometry args={[BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.95]} />
+        {block.id.startsWith('bounce') || block.id.startsWith('splitter') ? (
+          <boxGeometry args={[BLOCK_SIZE * 1.42, BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.2]} />
+        ) : (
+          <boxGeometry args={[BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.95]} />
+        )}
         <meshStandardMaterial
           color={hovered ? '#FFFFFF' : getColor()}
           emissive={isRemovable ? '#FF8C00' : '#000000'}

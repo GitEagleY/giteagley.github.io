@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#064e3b" stop-opacity="0.8"/>
+      <stop offset="70%" stop-color="#022c22" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#050807" stop-opacity="1"/>
+    </radialGradient>
+    <radialGradient id="sphere" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#e4e4e7"/>
+      <stop offset="85%" stop-color="#71717a"/>
+      <stop offset="100%" stop-color="#27272a"/>
+    </radialGradient>
+    <linearGradient id="cubeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="cubeRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bgGlow)"/>
+
+  <!-- Isometric voxel graphics -->
+  <g transform="translate(600, 240)">
+    <!-- Base Cube -->
+    <polygon points="0,-70 120,0 0,70 -120,0" fill="url(#cubeTop)" stroke="#6ee7b7" stroke-width="3"/>
+    <polygon points="-120,0 0,70 0,190 -120,120" fill="url(#cubeLeft)" stroke="#34d399" stroke-width="3"/>
+    <polygon points="0,70 120,0 120,120 0,190" fill="url(#cubeRight)" stroke="#059669" stroke-width="3"/>
+
+    <!-- Shiny Ball -->
+    <circle cx="0" cy="-60" r="54" fill="url(#sphere)" stroke="#f4f4f5" stroke-width="3"/>
+    <circle cx="-16" cy="-76" r="14" fill="#ffffff" opacity="0.7"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="600" y="440" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="64" fill="#ffffff" text-anchor="middle" letter-spacing="-1">
+    VOXEL <tspan fill="#34d399">ROLLING</tspan>
+  </text>
+  <text x="600" y="490" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="500" font-size="24" fill="#a7f3d0" text-anchor="middle" letter-spacing="0.5">
+    3D Isometric Physics Puzzle Web Game
+  </text>
+
+  <!-- Feature tags -->
+  <g transform="translate(600, 540)" font-family="sans-serif" font-size="14" font-weight="600" text-anchor="middle">
+    <rect x="-240" y="-18" width="130" height="34" rx="17" fill="#047857" fill-opacity="0.4" stroke="#10b981" stroke-width="1.5"/>
+    <text x="-175" y="4" fill="#6ee7b7">React 19</text>
+
+    <rect x="-80" y="-18" width="160" height="34" rx="17" fill="#047857" fill-opacity="0.4" stroke="#10b981" stroke-width="1.5"/>
+    <text x="0" y="4" fill="#6ee7b7">Three.js / R3F</text>
+
+    <rect x="110" y="-18" width="140" height="34" rx="17" fill="#047857" fill-opacity="0.4" stroke="#10b981" stroke-width="1.5"/>
+    <text x="180" y="4" fill="#6ee7b7">Rapier Physics</text>
+  </g>
+</svg>
