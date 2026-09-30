@@ -52,7 +52,7 @@ function App() {
             </div>
           }
         >
-          <Scene level={currentLevel} />
+          <Scene key={currentLevelId} level={currentLevel} />
         </Suspense>
 
         {screen === 'GAME' && <HUD onReset={handleReset} onMenu={goToLevelSelect} />}

@@ -15,13 +15,12 @@ interface BallProps {
 
 export function Ball({ startPosition, launchDirection, finishPosition }: BallProps) {
   const rigidBodyRef = useRef<RapierRigidBody>(null!);
-  const { phase, setPhase } = useGameStore();
+  const { phase, setPhase, ballSpeed } = useGameStore();
   const { sfxVolume, muted } = useAudioStore();
   const hasLaunched = useRef(false);
   const hasFailed = useRef(false);
   const hasWon = useRef(false);
 
-  // Reset ball state when phase changes to PLAYING
   useEffect(() => {
     if (phase === 'PLAYING') {
       hasLaunched.current = false;
@@ -39,35 +38,27 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
 
     if (phase === 'ROLLING' && !hasLaunched.current && rigidBodyRef.current) {
       hasLaunched.current = true;
-      // Brisk, dynamic, satisfying rolling speed — fast and engaging
-      const rollSpeed = 5.2;
       rigidBodyRef.current.setLinvel(
         {
-          x: launchDirection[0] * rollSpeed,
-          y: (launchDirection[1] || 0) * rollSpeed,
-          z: launchDirection[2] * rollSpeed,
+          x: launchDirection[0] * ballSpeed,
+          y: (launchDirection[1] || 0) * ballSpeed,
+          z: launchDirection[2] * ballSpeed,
         },
         true
       );
     }
-  }, [phase, startPosition, launchDirection]);
+  }, [phase, startPosition, launchDirection, ballSpeed]);
 
   useFrame(() => {
     if (!rigidBodyRef.current || phase !== 'ROLLING') return;
-
     const pos = rigidBodyRef.current.translation();
-
-    // Win detection: proximity to finish position
     const dx = pos.x - finishPosition[0];
     const dz = pos.z - finishPosition[2];
-    const distToFinish = Math.sqrt(dx * dx + dz * dz);
-    if (distToFinish < 0.95 && Math.abs(pos.y - finishPosition[1]) < 1.2 && !hasWon.current) {
+    if (Math.sqrt(dx * dx + dz * dz) < 0.95 && Math.abs(pos.y - finishPosition[1]) < 1.2 && !hasWon.current) {
       hasWon.current = true;
       audioManager.playLevelComplete(sfxVolume, muted);
       setPhase('WIN');
     }
-
-    // Fail detection (fell off the world)
     if (pos.y < FAIL_Y_THRESHOLD && !hasFailed.current) {
       hasFailed.current = true;
       audioManager.playBallFall(sfxVolume, muted);

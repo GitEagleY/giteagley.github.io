@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { BALL_LAUNCH_SPEED } from '../utils/constants';
 
 export type GamePhase = 'MENU' | 'LEVEL_SELECT' | 'PLAYING' | 'ROLLING' | 'WIN' | 'FAIL';
 
@@ -8,12 +9,14 @@ interface GameState {
   removedBlockIds: Set<string>;
   elapsedTime: number;
   ballReady: boolean;
+  ballSpeed: number;
   setPhase: (phase: GamePhase) => void;
   setCurrentLevel: (id: number) => void;
   removeBlock: (id: string) => void;
   resetLevel: () => void;
   setElapsedTime: (t: number) => void;
   setBallReady: (ready: boolean) => void;
+  setBallSpeed: (speed: number) => void;
 }
 
 export const useGameStore = create<GameState>()((set) => ({
@@ -22,6 +25,7 @@ export const useGameStore = create<GameState>()((set) => ({
   removedBlockIds: new Set(),
   elapsedTime: 0,
   ballReady: false,
+  ballSpeed: BALL_LAUNCH_SPEED,
   setPhase: (phase) => set({ phase }),
   setCurrentLevel: (id) =>
     set({
@@ -44,4 +48,5 @@ export const useGameStore = create<GameState>()((set) => ({
     })),
   setElapsedTime: (t) => set({ elapsedTime: t }),
   setBallReady: (ready) => set({ ballReady: ready }),
+  setBallSpeed: (speed) => set({ ballSpeed: speed }),
 }));

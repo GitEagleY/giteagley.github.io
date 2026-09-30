@@ -10,7 +10,17 @@ export const STAR_THRESHOLDS = {
   THREE_STAR_REMOVALS_MULTIPLIER: 1.0,  // <= optimalRemovals
 } as const;
 
-export const BALL_LAUNCH_SPEED = 5;
+// Default ball speed — "Normal" preset
+export const BALL_LAUNCH_SPEED = 6.5;
+
+// Speed presets: Slow / Normal / Fast / Chaos
+export const SPEED_PRESETS = [
+  { label: 'Slow',   value: 3.5 },
+  { label: 'Normal', value: 6.5 },
+  { label: 'Fast',   value: 10.0 },
+  { label: 'Chaos',  value: 15.0 },
+] as const;
+
 export const FAIL_Y_THRESHOLD = -5;
 
 export const COLORS = {
