@@ -2,123 +2,77 @@ import type { LevelData } from './types';
 
 const level2: LevelData = {
   id: 2,
-  name: 'First Bend',
+  name: 'The Grand Illusion',
   theme: 'meadow',
-  parTime: 8,
-  optimalRemovals: 2,
-  timeLimit: 25,
-  description: 'Read the 45° corner deflector — ignore the false branches and upper arches!',
-  ballStart: [0, 1.5, -4],
-  finishPosition: [4, 0.5, 0],
+  parTime: 10,
+  optimalRemovals: 3,
+  timeLimit: 30,
+  description: 'Read the heights carefully — some deflectors are just floating illusions!',
+  ballStart: [0, 2.5, -4],
+  finishPosition: [4, 0.5, 4],
   launchDirection: [0, 0, 1],
   blocks: [
-    // Main entry floor along Z (x = 0, z = -4 to 1)
-    ...Array.from({ length: 6 }, (_, i) => ({
-      id: `floor-z-${i}`,
-      position: [0, 0, i - 4] as [number, number, number],
-      type: 'floor' as const,
-      color: '#3a8c3a',
-    })),
-    // True right turn floor along +X (x = 1 to 4, z = 0)
-    ...Array.from({ length: 4 }, (_, i) => ({
-      id: `floor-x-right-${i}`,
-      position: [i + 1, 0, 0] as [number, number, number],
-      type: 'floor' as const,
-      color: '#3a8c3a',
-    })),
-    // False left branch floor along -X (x = -1 to -3, z = 0)
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: `floor-x-left-${i}`,
-      position: [-i - 1, 0, 0] as [number, number, number],
-      type: 'floor' as const,
-      color: '#2f7330',
-    })),
-    // False forward continuation behind bumper (x = 0, z = 2 to 4)
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: `floor-z-forward-${i}`,
-      position: [0, 0, i + 2] as [number, number, number],
-      type: 'floor' as const,
-      color: '#2f7330',
-    })),
+    // True Path Floor
+    // Z-segment 1
+    ...Array.from({ length: 5 }, (_, i) => ({ id: `floor-z1-${i}`, position: [0, 0, i - 4] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
+    // X-segment
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `floor-x-${i}`, position: [i + 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
+    // Z-segment 2
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `floor-z2-${i}`, position: [4, 0, i + 1] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
 
-    // Left wall along entry Z (x = -1, z = -4 to -1; excluding z = -2 where decoy guardrail sits)
-    ...[0, 1, 3].map((i) => ({
-      id: `wall-z-left-${i}`,
-      position: [-1, 0.5, i - 4] as [number, number, number],
-      type: 'static' as const,
-      color: '#5a9c5a',
-    })),
-    // Right wall along entry Z (x = 1, z = -4 to -1)
-    ...Array.from({ length: 4 }, (_, i) => ({
-      id: `wall-z-right-${i}`,
-      position: [1, 0.5, i - 4] as [number, number, number],
-      type: 'static' as const,
-      color: '#5a9c5a',
-    })),
+    // Fake Paths Floor
+    // Left branch (-X) from Z=-2
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `floor-fake-left-${i}`, position: [-i - 1, 0, -2] as [number, number, number], type: 'floor' as const, color: '#2f7330' })),
+    // Forward branch (+Z) from Z=1
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `floor-fake-fwd-${i}`, position: [0, 0, i + 1] as [number, number, number], type: 'floor' as const, color: '#2f7330' })),
 
-    // Top wall along true +X corridor (z = -1, x = 2 and 4; x = 3 is golden guardrail)
-    { id: 'wall-x-top-0', position: [2, 0.5, -1], type: 'static', color: '#5a9c5a' },
-    { id: 'wall-x-top-2', position: [4, 0.5, -1], type: 'static', color: '#5a9c5a' },
+    // Walls - Z-segment 1
+    ...[0, 1, 3, 4].map(i => ({ id: `wall-z1-l-${i}`, position: [-1, 1.0, i - 4] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    ...[0, 1, 2].map(i => ({ id: `wall-z1-r-${i}`, position: [1, 1.0, i - 4] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
 
-    // Bottom wall along true +X corridor (z = 1, x = 1, 2, 4; x = 3 is golden guardrail)
-    { id: 'wall-x-bottom-0', position: [1, 0.5, 1], type: 'static', color: '#5a9c5a' },
-    { id: 'wall-x-bottom-1', position: [2, 0.5, 1], type: 'static', color: '#5a9c5a' },
-    { id: 'wall-x-bottom-3', position: [4, 0.5, 1], type: 'static', color: '#5a9c5a' },
+    // Walls - X-segment
+    ...[1, 2, 3].map(i => ({ id: `wall-x-t-${i}`, position: [i, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    ...[1, 2, 3].map(i => ({ id: `wall-x-b-${i}`, position: [i, 1.0, 1] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
 
-    // End wall stopping the ball at finish
-    { id: 'wall-x-end', position: [5, 0.5, 0], type: 'static', color: '#5a9c5a' },
+    // Walls - Z-segment 2
+    ...[3, 4].map(i => ({ id: `wall-z2-l-${i}`, position: [3, 1.0, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    ...[1, 2, 3, 4].map(i => ({ id: `wall-z2-r-${i}`, position: [5, 1.0, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    { id: 'wall-z2-end', position: [4, 1.0, 5], type: 'static', color: '#5a9c5a' },
 
-    // Walls framing the false left branch (z = -1 and z = 1, x = -2 to -3)
-    { id: 'wall-false-left-top-1', position: [-2, 0.5, -1], type: 'static', color: '#488248' },
-    { id: 'wall-false-left-top-2', position: [-3, 0.5, -1], type: 'static', color: '#488248' },
-    { id: 'wall-false-left-bot-1', position: [-1, 0.5, 1], type: 'static', color: '#488248' },
-    { id: 'wall-false-left-bot-2', position: [-2, 0.5, 1], type: 'static', color: '#488248' },
-    { id: 'wall-false-left-bot-3', position: [-3, 0.5, 1], type: 'static', color: '#488248' },
+    // Walls - Fake Left Branch
+    ...[2, 3].map(i => ({ id: `wall-fl-t-${i}`, position: [-i, 1.0, -3] as [number, number, number], type: 'static' as const, color: '#488248' })),
+    ...[2, 3].map(i => ({ id: `wall-fl-b-${i}`, position: [-i, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#488248' })),
+    { id: 'wall-fl-end', position: [-4, 1.0, -2], type: 'static', color: '#488248' },
 
-    // Walls framing the false forward branch (x = -1 and x = 1, z = 2 to 4)
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: `wall-false-fwd-left-${i}`,
-      position: [-1, 0.5, i + 2] as [number, number, number],
-      type: 'static' as const,
-      color: '#488248',
-    })),
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: `wall-false-fwd-right-${i}`,
-      position: [1, 0.5, i + 2] as [number, number, number],
-      type: 'static' as const,
-      color: '#488248',
-    })),
+    // Walls - Fake Forward Branch
+    ...[1, 2, 3].map(i => ({ id: `wall-ff-l-${i}`, position: [-1, 1.0, i] as [number, number, number], type: 'static' as const, color: '#488248' })),
+    ...[2, 3].map(i => ({ id: `wall-ff-r-${i}`, position: [1, 1.0, i] as [number, number, number], type: 'static' as const, color: '#488248' })),
+    { id: 'wall-ff-end', position: [0, 1.0, 4], type: 'static', color: '#488248' },
 
-    // Archway pillars on entry & exit corridors
-    { id: 'pillar-entry-l', position: [-1, 1.5, -2], type: 'static', color: '#5a9c5a' },
-    { id: 'pillar-entry-r', position: [1, 1.5, -2], type: 'static', color: '#5a9c5a' },
-    { id: 'pillar-exit-t', position: [2, 1.5, -1], type: 'static', color: '#5a9c5a' },
-    { id: 'pillar-exit-b', position: [2, 1.5, 1], type: 'static', color: '#5a9c5a' },
+    // True Deflectors
+    { id: 'bounce-1', position: [0, 1.0, 0.6], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    { id: 'bounce-2', position: [4.6, 1.0, 0], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
 
-    // 45-degree corner bumper reflecting (0, 0, 1) -> (1, 0, 0)
-    {
-      id: 'bounce-corner',
-      position: [0, 0.5, 0.6],
-      rotation: [0, -Math.PI / 4, 0],
-      type: 'static',
-      color: '#4ade80',
-    },
+    // The Grand Illusion Deflector (Floating above Z=-2)
+    { id: 'bounce-fake-floating', position: [0, 2.0, -1.4], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Supporting pillars for the illusion
+    { id: 'pillar-ill-l', position: [-1, 2.0, -2], type: 'static', color: '#5a9c5a' },
+    { id: 'pillar-ill-r', position: [1, 2.0, -2], type: 'static', color: '#5a9c5a' },
+    { id: 'arch-ill', position: [0, 2.0, -2], type: 'static', color: '#5a9c5a' }, // arch to anchor it visually
 
-    // === ESSENTIAL OBSTACLES (must remove only these 2!) ===
-    { id: 'removable-0', position: [0, 0.5, -2], type: 'removable', color: '#FFD700' },
-    { id: 'removable-1', position: [2, 0.5, 0], type: 'removable', color: '#FFD700' },
+    // === ESSENTIAL PATH OBSTACLES (3 required removals) ===
+    { id: 'removable-0', position: [0, 1.0, -1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-1', position: [2, 1.0, 0], type: 'removable', color: '#FFD700' },
+    { id: 'removable-2', position: [4, 1.0, 2], type: 'removable', color: '#FFD700' },
 
-    // === OPTIONAL / DECOY PUZZLE BLOCKS (7 decoys — leave them alone for 3 stars!) ===
-    // Upper arch decoys above the two true gates
-    { id: 'removable-arch-0', position: [0, 1.5, -2], type: 'removable', color: '#FFD700' },
-    { id: 'removable-arch-1', position: [2, 1.5, 0], type: 'removable', color: '#FFD700' },
-    // Guardrail wall blocks along entry & exit corridors
-    { id: 'removable-guard-1', position: [-1, 0.5, -2], type: 'removable', color: '#FFD700' },
-    { id: 'removable-guard-2', position: [3, 0.5, -1], type: 'removable', color: '#FFD700' },
-    { id: 'removable-guard-3', position: [3, 0.5, 1], type: 'removable', color: '#FFD700' },
-    // False left & forward corridor blockers
-    { id: 'removable-false-left', position: [-2, 0.5, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-false-fwd', position: [0, 0.5, 3], type: 'removable', color: '#FFD700' },
+    // === DECOYS ===
+    // Fake path blockers
+    { id: 'removable-fake-left', position: [-2, 1.0, -2], type: 'removable', color: '#FFD700' },
+    { id: 'removable-fake-fwd', position: [0, 1.0, 2], type: 'removable', color: '#FFD700' },
+    // Upper arch decoys over true path
+    { id: 'removable-arch-0', position: [0, 2.0, -1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-arch-1', position: [2, 2.0, 0], type: 'removable', color: '#FFD700' },
+    { id: 'removable-arch-2', position: [4, 2.3, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 

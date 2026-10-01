@@ -2,97 +2,85 @@ import type { LevelData } from './types';
 
 const level4: LevelData = {
   id: 4,
-  name: 'Up & Over',
+  name: 'Alpine Slopes',
   theme: 'snowy',
-  parTime: 8,
+  parTime: 15,
   optimalRemovals: 3,
-  timeLimit: 25,
-  description: 'Climb the icy ridge — clear only the lower gate blocks and keep the guardrails intact!',
-  ballStart: [0, 1.5, -4],
-  finishPosition: [0, 0.5, 4],
+  timeLimit: 40,
+  description: 'Start from the peak and trace the avalanche down three tiers! Watch out for dead ends.',
+  ballStart: [0, 2.5, -5],
+  finishPosition: [2, 0.5, 6],
   launchDirection: [0, 0, 1],
   blocks: [
-    // Approach floors at base level (y = 0)
-    { id: 'floor-0', position: [0, 0, -4], type: 'floor', color: '#38bdf8' },
-    { id: 'floor-1', position: [0, 0, -3], type: 'floor', color: '#38bdf8' },
+    // === TIER 1: BASE (y=0.0) ===
+    ...[-2, -1, 0, 1, 2].flatMap(x => [3, 4, 5, 6].map(z => ({
+      id: `floor-t1-${x}-${z}`, position: [x, 0, z] as [number, number, number], type: 'floor' as const, color: '#38bdf8'
+    }))),
 
-    // Gentle upward slope to crest (15 degrees)
-    { id: 'ramp-up', position: [0, 0.25, -2], rotation: [-Math.PI / 12, 0, 0], type: 'floor', color: '#7dd3fc' },
+    // Outer Walls for Tier 1 (y=1.0)
+    ...[3, 4, 5, 6].map(z => ({ id: `wall-t1-l-${z}`, position: [-3, 1.0, z] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
+    ...[3, 4, 5, 6].map(z => ({ id: `wall-t1-r-${z}`, position: [3, 1.0, z] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
+    ...[-2, -1, 0, 1, 2].map(x => ({ id: `wall-t1-b-${x}`, position: [x, 1.0, 7] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
 
-    // Plateau crest floors (y = 0.5)
-    { id: 'floor-crest-1', position: [0, 0.5, -1], type: 'floor', color: '#bae6fd' },
-    { id: 'floor-crest-2', position: [0, 0.5, 0], type: 'floor', color: '#bae6fd' },
-    { id: 'floor-crest-3', position: [0, 0.5, 1], type: 'floor', color: '#bae6fd' },
+    // === TIER 2: MID (y=0.5) ===
+    ...[-2, -1, 0, 1, 2].flatMap(x => [-1, 0, 1].map(z => ({
+      id: `floor-t2-${x}-${z}`, position: [x, 0.5, z] as [number, number, number], type: 'floor' as const, color: '#bae6fd'
+    }))),
 
-    // Gentle downward slope to base (15 degrees)
-    { id: 'ramp-down', position: [0, 0.25, 2], rotation: [Math.PI / 12, 0, 0], type: 'floor', color: '#7dd3fc' },
+    // Outer Walls for Tier 2 (y=1.5)
+    ...[-1, 0, 1].map(z => ({ id: `wall-t2-l-${z}`, position: [-3, 1.5, z] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
+    ...[-1, 0, 1].map(z => ({ id: `wall-t2-r-${z}`, position: [3, 1.5, z] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
 
-    // Finish runway floors (y = 0)
-    { id: 'floor-runway-1', position: [0, 0, 3], type: 'floor', color: '#38bdf8' },
-    { id: 'floor-runway-2', position: [0, 0, 4], type: 'floor', color: '#38bdf8' },
+    // === TIER 3: PEAK (y=1.0) ===
+    ...[-2, -1, 0, 1, 2].flatMap(x => [-5, -4, -3].map(z => ({
+      id: `floor-t3-${x}-${z}`, position: [x, 1.0, z] as [number, number, number], type: 'floor' as const, color: '#e0f2fe'
+    }))),
 
-    // Flanking left & right snowy terraces (x = -2 and x = 2, z = -2 to 2)
-    ...Array.from({ length: 5 }, (_, i) => ({
-      id: `floor-terrace-left-${i}`,
-      position: [-2, 0, i - 2] as [number, number, number],
-      type: 'floor' as const,
-      color: '#0284c7',
-    })),
-    ...Array.from({ length: 5 }, (_, i) => ({
-      id: `floor-terrace-right-${i}`,
-      position: [2, 0, i - 2] as [number, number, number],
-      type: 'floor' as const,
-      color: '#0284c7',
-    })),
+    // Outer Walls for Tier 3 (y=2.0)
+    ...[-5, -4, -3].map(z => ({ id: `wall-t3-l-${z}`, position: [-3, 2.0, z] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
+    ...[-5, -4, -3].map(z => ({ id: `wall-t3-r-${z}`, position: [3, 2.0, z] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
+    ...[-2, -1, 0, 1, 2].map(x => ({ id: `wall-t3-t-${x}`, position: [x, 2.0, -6] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
 
-    // Left walls along the main course (excluding i = 4 [z = 0] where decoy block sits)
-    ...[0, 1, 2, 3, 5, 6, 7, 8].map((i) => ({
-      id: `wall-left-${i}`,
-      position: [-1, (i >= 2 && i <= 6) ? 1.2 : 0.6, i - 4] as [number, number, number],
-      type: 'static' as const,
-      color: '#e0f2fe',
-    })),
-    // Right walls along the main course (excluding i = 4 [z = 0] where decoy block sits)
-    ...[0, 1, 2, 3, 5, 6, 7, 8].map((i) => ({
-      id: `wall-right-${i}`,
-      position: [1, (i >= 2 && i <= 6) ? 1.2 : 0.6, i - 4] as [number, number, number],
-      type: 'static' as const,
-      color: '#e0f2fe',
-    })),
+    // === RAMPS ===
+    // Tier 3 -> Tier 2 (y=0.75, Z=-2)
+    ...[-2, 0, 2].map(x => ({ id: `ramp-u-${x}`, position: [x, 0.75, -2] as [number, number, number], rotation: [Math.PI / 12, 0, 0] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
+    // Ramp dividers
+    ...[-1, 1].map(x => ({ id: `div-u-${x}`, position: [x, 2.0, -2] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
 
-    // Outer terrace walls (x = -3 and x = 3, z = -2 to 2)
-    ...Array.from({ length: 5 }, (_, i) => ({
-      id: `wall-outer-left-${i}`,
-      position: [-3, 0.6, i - 2] as [number, number, number],
-      type: 'static' as const,
-      color: '#7dd3fc',
-    })),
-    ...Array.from({ length: 5 }, (_, i) => ({
-      id: `wall-outer-right-${i}`,
-      position: [3, 0.6, i - 2] as [number, number, number],
-      type: 'static' as const,
-      color: '#7dd3fc',
-    })),
+    // Tier 2 -> Tier 1 (y=0.25, Z=2)
+    ...[-2, 0, 2].map(x => ({ id: `ramp-d-${x}`, position: [x, 0.25, 2] as [number, number, number], rotation: [Math.PI / 12, 0, 0] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
+    // Ramp dividers
+    ...[-1, 1].map(x => ({ id: `div-d-${x}`, position: [x, 1.5, 2] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
 
-    // End wall stopping the ball after finish
-    { id: 'wall-end', position: [0, 0.6, 5], type: 'static', color: '#e0f2fe' },
+    // === DEFLECTORS ===
+    // Tier 3: +Z to -X (Center to Left)
+    { id: 'bounce-t3-1', position: [0.3, 2.0, -4], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Tier 3: -X to +Z (Left down the ramp)
+    { id: 'bounce-t3-2', position: [-2.2, 2.0, -4.1], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+
+    // Tier 2: +Z to +X (Left to Center)
+    { id: 'bounce-t2-1', position: [-2, 1.5, 0.3], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Tier 2: +X to +Z (Center down the ramp)
+    { id: 'bounce-t2-2', position: [0, 1.5, 0], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+
+    // Tier 1: +Z to +X (Center to Right)
+    { id: 'bounce-t1-1', position: [0, 1.0, 4], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Tier 1: +X to +Z (Right to Finish)
+    // { id: 'bounce-t1-2', position: [1.7, 1.0, 3.9], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
 
     // === ESSENTIAL PATH OBSTACLES (3 required removals) ===
-    { id: 'removable-0', position: [0, 0.5, -3], type: 'removable', color: '#FFD700' },
-    { id: 'removable-1', position: [0, 1.0, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-2', position: [0, 0.5, 3], type: 'removable', color: '#FFD700' },
+    { id: 'removable-true-t3', position: [-2, 2.0, -3], type: 'removable', color: '#FFD700' },
+    { id: 'removable-true-t2', position: [0, 1.5, 1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-true-t1', position: [2, 1.0, 5], type: 'removable', color: '#FFD700' },
 
-    // === OPTIONAL / DECOY PUZZLE BLOCKS (7 decoys — leave alone for 3 stars!) ===
-    // Stacked upper arch blocks above the 3 true blockers (ball rolls underneath them!)
-    { id: 'removable-arch-0', position: [0, 1.5, -3], type: 'removable', color: '#FFD700' },
-    { id: 'removable-arch-1', position: [0, 2.0, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-arch-2', position: [0, 1.5, 3], type: 'removable', color: '#FFD700' },
-    // Guardrail puzzle blocks on the ridge crest
-    { id: 'removable-decoy-left', position: [-1, 1.2, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-decoy-right', position: [1, 1.2, 0], type: 'removable', color: '#FFD700' },
-    // Side terrace decoy blocks
-    { id: 'removable-terrace-left', position: [-2, 0.6, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-terrace-right', position: [2, 0.6, 0], type: 'removable', color: '#FFD700' },
+    // === OPTIONAL / DECOY PUZZLE BLOCKS ===
+    { id: 'removable-fake-t3-r', position: [2, 2.0, -3], type: 'removable', color: '#FFD700' },
+    { id: 'removable-fake-t2-r', position: [2, 1.5, 1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-fake-t1-l', position: [-2, 1.0, 5], type: 'removable', color: '#FFD700' },
+
+    // Dead end decorative walls to make the fake paths look blocked (optional, but blocks the ends nicely)
+    { id: 'dead-end-l', position: [-2, 1.0, 6], type: 'static', color: '#38bdf8' },
+    { id: 'dead-end-c', position: [0, 1.0, 6], type: 'static', color: '#38bdf8' },
   ],
 };
 
