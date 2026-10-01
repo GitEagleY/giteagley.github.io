@@ -14,19 +14,26 @@ interface VoxelBlockProps {
 
 export function VoxelBlock({ block }: VoxelBlockProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
+  const elapsedRef = useRef(0);
   const [hovered, setHovered] = useState(false);
-  const { phase, removeBlock, removedBlockIds } = useGameStore();
+  const { phase, removeBlock, removedBlockIds, ballSpeed } = useGameStore();
   const { sfxVolume, muted } = useAudioStore();
 
   const isRemoved = removedBlockIds.has(block.id);
   const isRemovable = block.type === 'removable';
+  const isBumper = block.id.startsWith('bounce') || block.id.startsWith('splitter');
+  const isFloor = block.type === 'floor' || block.type === 'start';
   const isInteractive = isRemovable && phase === 'PLAYING';
+  const isMaxSpeed = ballSpeed >= 13;
 
-  // Pulse animation for removable blocks
-  useFrame(({ clock }) => {
+  // Pulse animation for removable blocks using delta accumulation instead of deprecated THREE.Clock
+  useFrame((_, delta) => {
+    elapsedRef.current += delta;
     if (meshRef.current && isRemovable && !isRemoved) {
       const mat = meshRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = 0.2 + Math.sin(clock.elapsedTime * 2) * 0.15;
+      mat.emissiveIntensity = hovered
+        ? 0.65
+        : 0.22 + Math.sin(elapsedRef.current * 2.5) * 0.15;
     }
   });
 
@@ -49,8 +56,26 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
     removeBlock(block.id);
   };
 
+  // Physics properties tuned so ball maintains speed across turns and bounces wildly on max speed
+  const restitution = isMaxSpeed
+    ? isFloor ? 0.75 : 0.96
+    : isBumper
+      ? 0.94
+      : isFloor
+        ? 0.15
+        : 0.55;
+
+  const friction = isBumper ? 0.0 : isFloor ? 0.04 : 0.12;
+
   return (
-    <RigidBody type="fixed" position={block.position} rotation={block.rotation || [0, 0, 0]} colliders="cuboid">
+    <RigidBody
+      type="fixed"
+      position={block.position}
+      rotation={block.rotation || [0, 0, 0]}
+      colliders="cuboid"
+      restitution={restitution}
+      friction={friction}
+    >
       <mesh
         ref={meshRef}
         onPointerDown={isInteractive ? handleClick : undefined}
@@ -59,17 +84,17 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
         castShadow
         receiveShadow
       >
-        {block.id.startsWith('bounce') || block.id.startsWith('splitter') ? (
-          <boxGeometry args={[BLOCK_SIZE * 1.42, BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.2]} />
+        {isBumper ? (
+          <boxGeometry args={[BLOCK_SIZE * 1.42, BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.22]} />
         ) : (
           <boxGeometry args={[BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.95, BLOCK_SIZE * 0.95]} />
         )}
         <meshStandardMaterial
-          color={hovered ? '#FFFFFF' : getColor()}
-          emissive={isRemovable ? '#FF8C00' : '#000000'}
-          emissiveIntensity={isRemovable ? 0.3 : 0}
-          metalness={isRemovable ? 0.3 : 0.1}
-          roughness={0.7}
+          color={hovered ? '#FFFBEB' : getColor()}
+          emissive={isRemovable ? '#FF8C00' : isBumper ? '#10b981' : '#000000'}
+          emissiveIntensity={isRemovable ? 0.3 : isBumper ? 0.18 : 0}
+          metalness={isRemovable ? 0.35 : isBumper ? 0.4 : 0.12}
+          roughness={isRemovable ? 0.45 : 0.68}
         />
       </mesh>
     </RigidBody>

@@ -9,11 +9,13 @@ interface FinishLineProps {
 
 export function FinishLine({ position }: FinishLineProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
+  const elapsedRef = useRef(0);
 
-  useFrame(({ clock }) => {
+  useFrame((_, delta) => {
+    elapsedRef.current += delta;
     if (meshRef.current) {
       const mat = meshRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = 0.5 + Math.sin(clock.elapsedTime * 3) * 0.5;
+      mat.emissiveIntensity = 0.5 + Math.sin(elapsedRef.current * 3) * 0.5;
     }
   });
 

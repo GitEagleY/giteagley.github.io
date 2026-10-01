@@ -7,85 +7,109 @@ const level3: LevelData = {
   parTime: 10,
   optimalRemovals: 3,
   timeLimit: 25,
-  description: 'Deduce the true path — dead ends contain decoy traps!',
+  description: 'Two symmetric wings, one angled splitter — deduce which wing the ball enters!',
   ballStart: [0, 1.5, -4],
   finishPosition: [-3, 0.5, 3],
   launchDirection: [0, 0, 1],
   blocks: [
-    // Initial straight path floor (z = -4 to 0)
+    // Initial straight path floor (x = 0, z = -4 to 0)
     ...Array.from({ length: 5 }, (_, i) => ({
       id: `floor-start-${i}`,
       position: [0, 0, i - 4] as [number, number, number],
       type: 'floor' as const,
-      color: '#3a8c3a',
+      color: '#b45309',
     })),
-    // Left branch floor (x = -1 to -3, z = 0)
+    // Floor under center splitter
+    { id: 'floor-splitter', position: [0, 0, 1], type: 'floor', color: '#b45309' },
+
+    // Left branch floor (true path: x = -1 to -3, z = 0)
     ...Array.from({ length: 3 }, (_, i) => ({
       id: `floor-left-x-${i}`,
       position: [-i - 1, 0, 0] as [number, number, number],
       type: 'floor' as const,
-      color: '#3a8c3a',
+      color: '#b45309',
     })),
-    // Left branch turn floor towards +z (x = -3, z = 1 to 3)
+    // Floor under left corner bumper
+    { id: 'floor-left-bumper', position: [-3, 0, -1], type: 'floor', color: '#b45309' },
+    // Left branch turn floor towards +Z (x = -3, z = 1 to 3)
     ...Array.from({ length: 3 }, (_, i) => ({
       id: `floor-left-z-${i}`,
       position: [-3, 0, i + 1] as [number, number, number],
       type: 'floor' as const,
-      color: '#3a8c3a',
+      color: '#b45309',
     })),
-    // Right branch floor (dead end leading into void)
+
+    // Right branch floor (mirror decoy wing: x = 1 to 3, z = 0)
     ...Array.from({ length: 3 }, (_, i) => ({
       id: `floor-right-x-${i}`,
       position: [i + 1, 0, 0] as [number, number, number],
       type: 'floor' as const,
-      color: '#3a8c3a',
+      color: '#92400e',
+    })),
+    // Right branch turn floor towards +Z (x = 3, z = 1 to 3)
+    ...Array.from({ length: 3 }, (_, i) => ({
+      id: `floor-right-z-${i}`,
+      position: [3, 0, i + 1] as [number, number, number],
+      type: 'floor' as const,
+      color: '#92400e',
     })),
 
-    // Start walls (x = -1 and x = 1, z = -4 to -1)
+    // Start corridor walls (x = -1 and x = 1, z = -4 to -1)
     ...Array.from({ length: 4 }, (_, i) => ({
       id: `wall-start-left-${i}`,
       position: [-1, 0.5, i - 4] as [number, number, number],
       type: 'static' as const,
-      color: '#5a9c5a',
+      color: '#d97706',
     })),
     ...Array.from({ length: 4 }, (_, i) => ({
       id: `wall-start-right-${i}`,
       position: [1, 0.5, i - 4] as [number, number, number],
       type: 'static' as const,
-      color: '#5a9c5a',
+      color: '#d97706',
     })),
 
     // Left branch walls
-    // Top wall (z = -1, x = -2 to -4)
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: `wall-left-top-${i}`,
-      position: [-i - 2, 0.5, -1] as [number, number, number],
-      type: 'static' as const,
-      color: '#5a9c5a',
-    })),
+    { id: 'wall-left-top-0', position: [-2, 0.5, -1], type: 'static', color: '#d97706' },
+    { id: 'wall-left-top-2', position: [-4, 0.5, -1], type: 'static', color: '#d97706' },
+    { id: 'wall-left-top-3', position: [-4, 0.5, 0], type: 'static', color: '#d97706' },
     // Bottom wall of left corridor (z = 1, x = -1 to -2)
     ...Array.from({ length: 2 }, (_, i) => ({
       id: `wall-left-bottom-${i}`,
       position: [-i - 1, 0.5, 1] as [number, number, number],
       type: 'static' as const,
-      color: '#5a9c5a',
+      color: '#d97706',
     })),
-    // Outer wall along +z (x = -4, z = 1 and 3, leaving z = 2 for decoy block)
+    // Outer wall along +Z (x = -4, z = 1 and 3; z = 2 is golden guardrail decoy)
     ...[0, 2].map((i) => ({
       id: `wall-left-out-${i}`,
       position: [-4, 0.5, i + 1] as [number, number, number],
       type: 'static' as const,
-      color: '#5a9c5a',
+      color: '#d97706',
     })),
-    // Inner wall along +z (x = -2, z = 2 to 3)
+    // Inner wall along +Z (x = -2, z = 2 to 3)
     ...Array.from({ length: 2 }, (_, i) => ({
       id: `wall-left-in-${i}`,
       position: [-2, 0.5, i + 2] as [number, number, number],
       type: 'static' as const,
-      color: '#5a9c5a',
+      color: '#d97706',
     })),
     // End wall behind finish (x = -3, z = 4)
-    { id: 'wall-finish-end', position: [-3, 0.5, 4], type: 'static', color: '#5a9c5a' },
+    { id: 'wall-finish-end', position: [-3, 0.5, 4], type: 'static', color: '#d97706' },
+
+    // Mirror right wing walls (scenic puzzle symmetry)
+    { id: 'wall-right-top-0', position: [2, 0.5, -1], type: 'static', color: '#b45309' },
+    { id: 'wall-right-top-1', position: [3, 0.5, -1], type: 'static', color: '#b45309' },
+    { id: 'wall-right-bottom-0', position: [1, 0.5, 1], type: 'static', color: '#b45309' },
+    { id: 'wall-right-bottom-1', position: [2, 0.5, 1], type: 'static', color: '#b45309' },
+    { id: 'wall-right-out-0', position: [4, 0.5, 0], type: 'static', color: '#b45309' },
+    { id: 'wall-right-out-1', position: [4, 0.5, 1], type: 'static', color: '#b45309' },
+    { id: 'wall-right-out-3', position: [4, 0.5, 3], type: 'static', color: '#b45309' },
+    { id: 'wall-right-in-0', position: [2, 0.5, 2], type: 'static', color: '#b45309' },
+    { id: 'wall-right-in-1', position: [2, 0.5, 3], type: 'static', color: '#b45309' },
+
+    // Archway pillars
+    { id: 'pillar-start-l', position: [-1, 1.5, -2], type: 'static', color: '#d97706' },
+    { id: 'pillar-start-r', position: [1, 1.5, -2], type: 'static', color: '#d97706' },
 
     // Splitter block at fork: reflects ball towards -X (left true path)
     {
@@ -104,14 +128,22 @@ const level3: LevelData = {
       color: '#4ade80',
     },
 
-    // Essential path obstacles (MUST remove these 3 to reach finish)
+    // === ESSENTIAL PATH OBSTACLES (3 required removals) ===
     { id: 'removable-0', position: [0, 0.5, -2], type: 'removable', color: '#FFD700' },
     { id: 'removable-1', position: [-2, 0.5, 0], type: 'removable', color: '#FFD700' },
     { id: 'removable-2', position: [-3, 0.5, 2], type: 'removable', color: '#FFD700' },
 
-    // Decoy / Trap blocks (optional to remove — wastes removals if clicked!)
-    { id: 'removable-trap-right', position: [2, 0.5, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-decoy-left', position: [-4, 0.5, 2], type: 'removable', color: '#FFD700' },
+    // === OPTIONAL / DECOY PUZZLE BLOCKS (7 decoys — leave alone for 3 stars!) ===
+    // Upper arch decoys above true path
+    { id: 'removable-arch-start', position: [0, 1.5, -2], type: 'removable', color: '#FFD700' },
+    { id: 'removable-arch-left', position: [-3, 1.5, 2], type: 'removable', color: '#FFD700' },
+    // Guardrail decoys on left wing
+    { id: 'removable-decoy-left-wall', position: [-4, 0.5, 2], type: 'removable', color: '#FFD700' },
+    // Right decoy wing blocks (ball never enters right wing!)
+    { id: 'removable-trap-right-1', position: [2, 0.5, 0], type: 'removable', color: '#FFD700' },
+    { id: 'removable-trap-right-2', position: [3, 0.5, 1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-trap-right-3', position: [3, 0.5, 2], type: 'removable', color: '#FFD700' },
+    { id: 'removable-trap-right-wall', position: [4, 0.5, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 
