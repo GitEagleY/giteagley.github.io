@@ -9,23 +9,20 @@ import { useMemo } from 'react';
 import type { LevelData } from '../../levels/types';
 import { SPEED_PRESETS } from '../../utils/constants';
 
-import level1 from '../../levels/level1';
-import level2 from '../../levels/level2';
-import level3 from '../../levels/level3';
-import level4 from '../../levels/level4';
-import level5 from '../../levels/level5';
-
-const LEVELS: Record<number, LevelData> = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5 };
-
 interface HUDProps {
+  level: LevelData;
   onReset: () => void;
   onMenu: () => void;
 }
 
-export function HUD({ onReset, onMenu }: HUDProps) {
-  const { phase, currentLevelId, elapsedTime, removedBlockIds, ballSpeed, setBallSpeed } = useGameStore();
+export function HUD({ level, onReset, onMenu }: HUDProps) {
+  const phase = useGameStore((s) => s.phase);
+  const elapsedTime = useGameStore((s) => s.elapsedTime);
+  const removedBlockIds = useGameStore((s) => s.removedBlockIds);
+  const ballSpeed = useGameStore((s) => s.ballSpeed);
+  const setBallSpeed = useGameStore((s) => s.setBallSpeed);
+  const currentLevelId = useGameStore((s) => s.currentLevelId);
   const { muted, toggleMute } = useAudioStore();
-  const level = LEVELS[currentLevelId] ?? level1;
   const isRolling = phase === 'ROLLING';
   useGameTimer(isRolling);
 

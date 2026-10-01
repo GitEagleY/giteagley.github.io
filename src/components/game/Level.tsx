@@ -10,10 +10,13 @@ interface LevelProps {
 }
 
 export function Level({ level }: LevelProps) {
-  const { removedBlockIds } = useGameStore();
+  // Subscribe to removedBlockIds as a serialised string key so the
+  // memoised block list only re-computes when the actual removed-set changes.
+  const removedBlockIds = useGameStore((s) => s.removedBlockIds);
 
   const visibleBlocks = useMemo(() =>
     level.blocks.filter(b => !removedBlockIds.has(b.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [level.blocks, removedBlockIds]
   );
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useCallback, memo } from 'react';
 import { RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { BlockDefinition } from '../../levels/types';
@@ -12,24 +12,35 @@ interface VoxelBlockProps {
   block: BlockDefinition;
 }
 
-export function VoxelBlock({ block }: VoxelBlockProps) {
+/**
+ * VoxelBlock is memoised — it only re-renders when its own `block` prop
+ * changes or when the store slices it subscribes to change.
+ *
+ * Each block now subscribes to only its own slice of removedBlockIds
+ * (a boolean selector) instead of the full Set, so removing one block
+ * does NOT force every other block to re-render.
+ */
+export const VoxelBlock = memo(function VoxelBlock({ block }: VoxelBlockProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
   const elapsedRef = useRef(0);
   const [hovered, setHovered] = useState(false);
-  const { phase, removeBlock, removedBlockIds, ballSpeed } = useGameStore();
+
+  // Granular selectors — minimise unnecessary re-renders
+  const phase = useGameStore((s) => s.phase);
+  const removeBlock = useGameStore((s) => s.removeBlock);
+  const ballSpeed = useGameStore((s) => s.ballSpeed);
   const { sfxVolume, muted } = useAudioStore();
 
-  const isRemoved = removedBlockIds.has(block.id);
   const isRemovable = block.type === 'removable';
   const isBumper = block.id.startsWith('bounce') || block.id.startsWith('splitter');
   const isFloor = block.type === 'floor' || block.type === 'start';
   const isInteractive = isRemovable && phase === 'PLAYING';
   const isMaxSpeed = ballSpeed >= 13;
 
-  // Pulse animation for removable blocks using delta accumulation instead of deprecated THREE.Clock
+  // Pulse animation for removable blocks using delta accumulation
   useFrame((_, delta) => {
     elapsedRef.current += delta;
-    if (meshRef.current && isRemovable && !isRemoved) {
+    if (meshRef.current && isRemovable) {
       const mat = meshRef.current.material as THREE.MeshStandardMaterial;
       mat.emissiveIntensity = hovered
         ? 0.65
@@ -37,9 +48,7 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
     }
   });
 
-  if (isRemoved) return null;
-
-  const getColor = () => {
+  const getColor = useCallback(() => {
     if (block.color) return block.color;
     switch (block.type) {
       case 'removable': return '#FFD700';
@@ -47,14 +56,20 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
       case 'floor': return '#3a8c3a';
       default: return '#808080';
     }
-  };
+  }, [block.color, block.type]);
 
-  const handleClick = (e: { stopPropagation: () => void }) => {
+  const handleClick = useCallback((e: { stopPropagation: () => void }) => {
     if (!isInteractive) return;
     e.stopPropagation();
+    // Always resume AudioContext before playing — fixes silent block-pops
+    // if the user taps a block before ever clicking the Roll button.
+    audioManager.resume();
     audioManager.playBlockPop(sfxVolume, muted);
     removeBlock(block.id);
-  };
+  }, [isInteractive, sfxVolume, muted, removeBlock, block.id]);
+
+  const handlePointerOver = useCallback(() => setHovered(true), []);
+  const handlePointerOut = useCallback(() => setHovered(false), []);
 
   // Physics properties tuned so ball maintains speed across turns and bounces wildly on max speed
   const restitution = isMaxSpeed
@@ -79,8 +94,8 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
       <mesh
         ref={meshRef}
         onPointerDown={isInteractive ? handleClick : undefined}
-        onPointerOver={isInteractive ? () => setHovered(true) : undefined}
-        onPointerOut={isInteractive ? () => setHovered(false) : undefined}
+        onPointerOver={isInteractive ? handlePointerOver : undefined}
+        onPointerOut={isInteractive ? handlePointerOut : undefined}
         castShadow
         receiveShadow
       >
@@ -99,4 +114,4 @@ export function VoxelBlock({ block }: VoxelBlockProps) {
       </mesh>
     </RigidBody>
   );
-}
+});

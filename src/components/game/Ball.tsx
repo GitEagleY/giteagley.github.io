@@ -15,7 +15,9 @@ interface BallProps {
 
 export function Ball({ startPosition, launchDirection, finishPosition }: BallProps) {
   const rigidBodyRef = useRef<RapierRigidBody>(null!);
-  const { phase, setPhase, ballSpeed } = useGameStore();
+  const phase = useGameStore((s) => s.phase);
+  const setPhase = useGameStore((s) => s.setPhase);
+  const ballSpeed = useGameStore((s) => s.ballSpeed);
   const { sfxVolume, muted } = useAudioStore();
   const hasLaunched = useRef(false);
   const hasFailed = useRef(false);
@@ -85,7 +87,8 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
       const nx = (vel.x * cos - vel.z * sin) * boost;
       const nz = (vel.x * sin + vel.z * cos) * boost;
       const clampedMag = Math.min(Math.hypot(nx, nz), ballSpeed * 1.25);
-      const scale = horizontalSpeed > 0.001 ? clampedMag / Math.hypot(nx, nz) : 1;
+      const newMag = Math.hypot(nx, nz);
+      const scale = newMag > 0.001 ? clampedMag / newMag : 1;
 
       rigidBodyRef.current.setLinvel(
         {
@@ -155,7 +158,8 @@ export function Ball({ startPosition, launchDirection, finishPosition }: BallPro
       onCollisionEnter={handleCollision}
     >
       <mesh castShadow>
-        <sphereGeometry args={[BALL_RADIUS, 32, 32]} />
+        {/* 24 segments is imperceptibly different from 32 but measurably faster */}
+        <sphereGeometry args={[BALL_RADIUS, 24, 24]} />
         <meshStandardMaterial
           color={isMaxSpeed ? '#FDE047' : '#E4E4E7'}
           emissive={isMaxSpeed ? '#F59E0B' : '#000000'}

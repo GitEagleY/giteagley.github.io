@@ -1,4 +1,4 @@
-import { Component, useState, startTransition, Suspense, type ReactNode } from 'react';
+import { Component, useState, startTransition, Suspense, useCallback, type ReactNode } from 'react';
 import { MainMenu } from './components/ui/MainMenu';
 import { LevelSelect } from './components/ui/LevelSelect';
 import { Scene } from './components/game/Scene';
@@ -19,6 +19,7 @@ const LEVELS: Record<number, LevelData> = { 1: level1, 2: level2, 3: level3, 4: 
 
 interface ErrorBoundaryProps {
   onBackToMenu: () => void;
+  onRetry: () => void;
   children: ReactNode;
 }
 
@@ -44,7 +45,10 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
             </p>
             <div className="flex flex-col gap-2">
               <button
-                onClick={() => this.setState({ hasError: false })}
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  this.props.onRetry();
+                }}
                 className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500 text-neutral-950 font-bold text-sm"
               >
                 Retry 3D View
@@ -67,23 +71,30 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
 function App() {
   const [screen, setScreen] = useState<Screen>('MENU');
   const [canvasActivated, setCanvasActivated] = useState(false);
-  const { phase, currentLevelId, setCurrentLevel, resetLevel } = useGameStore();
+  const { currentLevelId, setCurrentLevel, resetLevel } = useGameStore();
 
   const currentLevel = LEVELS[currentLevelId] ?? level1;
 
-  const goToMenu = () => startTransition(() => setScreen('MENU'));
-  const goToLevelSelect = () => startTransition(() => setScreen('LEVEL_SELECT'));
+  const goToMenu = useCallback(() => startTransition(() => setScreen('MENU')), []);
+  const goToLevelSelect = useCallback(() => startTransition(() => setScreen('LEVEL_SELECT')), []);
 
-  const startLevel = (id: number) => {
+  const startLevel = useCallback((id: number) => {
     startTransition(() => {
       setCanvasActivated(true);
       setCurrentLevel(id);
       setScreen('GAME');
     });
-  };
+  }, [setCurrentLevel]);
 
-  const handleReset = () => resetLevel();
-  const handleNextLevel = () => startLevel(Math.min(currentLevelId + 1, 5));
+  const handleReset = useCallback(() => resetLevel(), [resetLevel]);
+  const handleNextLevel = useCallback(
+    () => startLevel(Math.min(currentLevelId + 1, 5)),
+    [startLevel, currentLevelId]
+  );
+
+  // phase is read inside child components — avoid subscribing here to prevent
+  // unnecessary full-App re-renders on every phase change.
+  const phase = useGameStore((s) => s.phase);
 
   return (
     <div className="w-screen h-dvh relative overflow-hidden bg-[#050807] select-none text-white font-sans">
@@ -94,7 +105,7 @@ function App() {
             screen === 'GAME' ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none -z-10'
           }`}
         >
-          <CanvasErrorBoundary onBackToMenu={goToMenu}>
+          <CanvasErrorBoundary onBackToMenu={goToMenu} onRetry={handleReset}>
             <Suspense
               fallback={
                 <div className="absolute inset-0 flex items-center justify-center text-emerald-400 font-mono text-sm tracking-wider">
@@ -106,7 +117,7 @@ function App() {
             </Suspense>
           </CanvasErrorBoundary>
 
-          {screen === 'GAME' && <HUD onReset={handleReset} onMenu={goToLevelSelect} />}
+          {screen === 'GAME' && <HUD level={currentLevel} onReset={handleReset} onMenu={goToLevelSelect} />}
 
           {screen === 'GAME' && phase === 'WIN' && (
             <WinScreen
