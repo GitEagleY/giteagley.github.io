@@ -1,5 +1,6 @@
 import { useProgressStore } from '../../store/progressStore';
 import { useAudioStore } from '../../store/audioStore';
+import { LEVEL_COUNT } from '../../levels';
 import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon } from './Icons';
 
 interface MainMenuProps {
@@ -8,9 +9,12 @@ interface MainMenuProps {
 }
 
 export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
-  const { levelStars, unlockedLevels } = useProgressStore();
-  const { muted, toggleMute } = useAudioStore();
+  const levelStars = useProgressStore((s) => s.levelStars);
+  const unlockedLevels = useProgressStore((s) => s.unlockedLevels);
+  const muted = useAudioStore((s) => s.muted);
+  const toggleMute = useAudioStore((s) => s.toggleMute);
   const totalStars = Object.values(levelStars).reduce((a, b) => a + b, 0 as number);
+  const maxStars = LEVEL_COUNT * 3;
 
   return (
     <div
@@ -35,13 +39,13 @@ export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
           <span className="inline-flex items-center gap-1.5 text-neutral-300">
             <TrophyIcon className="w-4 h-4 text-emerald-400 shrink-0" />
             <strong className="text-white font-bold">{unlockedLevels.length}</strong>
-            <span className="text-neutral-500">/5 Levels</span>
+            <span className="text-neutral-500">/{LEVEL_COUNT} Levels</span>
           </span>
           <span className="w-px h-3.5 bg-neutral-700/80" aria-hidden="true" />
           <span className="inline-flex items-center gap-1.5 text-neutral-300">
             <StarIcon className="w-4 h-4 text-yellow-400 shrink-0" />
             <strong className="text-white font-bold">{totalStars}</strong>
-            <span className="text-neutral-500">/15</span>
+            <span className="text-neutral-500">/{maxStars}</span>
           </span>
         </div>
 

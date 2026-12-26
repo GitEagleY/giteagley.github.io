@@ -1,11 +1,33 @@
 import { AlertCircleIcon, RetryIcon, MenuIcon } from './Icons';
+import type { FailReason } from '../../store/gameStore';
 
 interface FailScreenProps {
+  reason: FailReason | null;
   onRetry: () => void;
   onMenu: () => void;
 }
 
-export function FailScreen({ onRetry, onMenu }: FailScreenProps) {
+const REASON_COPY: Record<FailReason, { badge: string; title: string; body: string }> = {
+  fell: {
+    badge: 'Dropped Off',
+    title: 'Into the Void!',
+    body: 'The sphere rolled off the track. Keep protective walls intact and check every 45° deflector!',
+  },
+  stuck: {
+    badge: 'Blocked',
+    title: 'Path Blocked',
+    body: 'The sphere came to a stop before reaching the flag. Remove the blocking golden voxel on the active lane.',
+  },
+  timeout: {
+    badge: "Time's Up",
+    title: 'Out of Time',
+    body: 'The run exceeded the level time limit. Try a faster launch speed or clearer path!',
+  },
+};
+
+export function FailScreen({ reason, onRetry, onMenu }: FailScreenProps) {
+  const copy = REASON_COPY[reason ?? 'fell'];
+
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto">
       <div className="glass-panel-glow border-red-500/35 rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center shadow-2xl relative my-auto animate-modal">
@@ -16,13 +38,13 @@ export function FailScreen({ onRetry, onMenu }: FailScreenProps) {
         </div>
 
         <span className="text-[10px] font-mono uppercase tracking-widest text-red-300 font-bold bg-red-950/80 px-2.5 py-0.5 rounded-full border border-red-800/50">
-          Course Failed
+          {copy.badge}
         </span>
         <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-2">
-          Course Incomplete
+          {copy.title}
         </h2>
         <p className="text-xs sm:text-sm text-neutral-300 mt-2 mb-6 leading-relaxed">
-          The sphere either dropped into the void or was blocked along the track. Check the 45° deflectors and clear the true lane!
+          {copy.body}
         </p>
 
         <div className="flex flex-col gap-2.5">

@@ -3,13 +3,14 @@ import { audioManager } from '../../audio/audioManager';
 import { PlayIcon } from '../ui/Icons';
 
 export function RollButton() {
-  const { phase, setPhase } = useGameStore();
+  const phase = useGameStore((s) => s.phase);
+  const startRoll = useGameStore((s) => s.startRoll);
 
   if (phase !== 'PLAYING') return null;
 
   const handleRoll = () => {
     audioManager.resume();
-    setPhase('ROLLING');
+    startRoll();
   };
 
   return (

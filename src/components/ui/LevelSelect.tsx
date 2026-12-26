@@ -1,14 +1,7 @@
 import { useProgressStore } from '../../store/progressStore';
 import { StarDisplay } from '../hud/StarDisplay';
 import { ArrowLeftIcon, LockIcon, StarIcon, PlayIcon } from './Icons';
-import level1 from '../../levels/level1';
-import level2 from '../../levels/level2';
-import level3 from '../../levels/level3';
-import level4 from '../../levels/level4';
-import level5 from '../../levels/level5';
-import type { LevelData } from '../../levels/types';
-
-const ALL_LEVELS: LevelData[] = [level1, level2, level3, level4, level5];
+import { LEVELS } from '../../levels';
 
 interface LevelSelectProps {
   onSelectLevel: (id: number) => void;
@@ -16,9 +9,10 @@ interface LevelSelectProps {
 }
 
 export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
-  const { unlockedLevels, levelStars } = useProgressStore();
+  const unlockedLevels = useProgressStore((s) => s.unlockedLevels);
+  const levelStars = useProgressStore((s) => s.levelStars);
   const totalStars = Object.values(levelStars).reduce((a, b) => a + b, 0 as number);
-  const maxStars = ALL_LEVELS.length * 3;
+  const maxStars = LEVELS.length * 3;
   const progressPct = Math.round((totalStars / maxStars) * 100);
 
   return (
@@ -82,7 +76,7 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
       {/* Scrollable Level Cards Grid */}
       <main className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-8">
         <div className="w-full max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {ALL_LEVELS.map((level) => {
+          {LEVELS.map((level) => {
             const isUnlocked = unlockedLevels.includes(level.id);
             const stars = (levelStars[level.id] ?? 0) as 0 | 1 | 2 | 3;
             const totalRemovables = level.blocks.filter((b) => b.type === 'removable').length;
@@ -90,8 +84,9 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
             return (
               <button
                 key={level.id}
-                onClick={() => isUnlocked && onSelectLevel(level.id)}
+                type="button"
                 disabled={!isUnlocked}
+                onClick={() => isUnlocked && onSelectLevel(level.id)}
                 aria-label={isUnlocked ? `Play Level ${level.id}: ${level.name}` : `Level ${level.id} is locked`}
                 className={[
                   'relative rounded-2xl p-5 text-left transition-all duration-200 border flex flex-col justify-between gap-4 min-h-[188px]',

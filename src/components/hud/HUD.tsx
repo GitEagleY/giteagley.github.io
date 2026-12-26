@@ -1,11 +1,11 @@
+import { useMemo } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useAudioStore } from '../../store/audioStore';
 import { RollButton } from './RollButton';
 import { StarDisplay } from './StarDisplay';
-import { useGameTimer } from '../../hooks/useGameTimer';
 import { useStarRating } from '../../hooks/useStarRating';
 import { MenuIcon, RetryIcon, SoundOnIcon, SoundMuteIcon } from '../ui/Icons';
-import { useMemo } from 'react';
+import { isChaosSpeed } from '../../physics/physicsConfig';
 import type { LevelData } from '../../levels/types';
 import { SPEED_PRESETS } from '../../utils/constants';
 
@@ -22,9 +22,9 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
   const ballSpeed = useGameStore((s) => s.ballSpeed);
   const setBallSpeed = useGameStore((s) => s.setBallSpeed);
   const currentLevelId = useGameStore((s) => s.currentLevelId);
-  const { muted, toggleMute } = useAudioStore();
+  const muted = useAudioStore((s) => s.muted);
+  const toggleMute = useAudioStore((s) => s.toggleMute);
   const isRolling = phase === 'ROLLING';
-  useGameTimer(isRolling);
 
   const stars = useStarRating(level, elapsedTime, removedBlockIds.size);
   const totalRemovables = useMemo(
@@ -39,7 +39,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
   }, [elapsedTime, level.parTime]);
 
   const overOptimal = removedBlockIds.size > level.optimalRemovals;
-  const isChaosSpeed = ballSpeed >= 13;
+  const chaos = isChaosSpeed(ballSpeed);
 
   return (
     <div
@@ -51,7 +51,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
         paddingRight: 'max(10px, env(safe-area-inset-right, 0px))',
       }}
     >
-      {/* ── Top HUD Bar ─────────────────────────────────────────── */}
+      {/* ── Top HUD Bar (mobile-first: single clean audio button, no duplicate Reset) ── */}
       <header className="w-full max-w-5xl mx-auto flex flex-wrap items-start justify-between gap-2 pointer-events-auto">
         {/* Level Info Card */}
         <div className="glass-panel-glow rounded-2xl px-3.5 py-2 min-w-0 shadow-lg border border-emerald-500/25">
@@ -63,18 +63,20 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
               {level.theme}
             </span>
           </div>
-          <h2 className="text-xs sm:text-sm font-extrabold text-white tracking-tight truncate mt-0.5 max-w-[135px] sm:max-w-[220px]">
+          <h2 className="text-xs sm:text-sm font-extrabold text-white tracking-tight truncate mt-0.5 max-w-[155px] sm:max-w-[220px]">
             {level.name}
           </h2>
         </div>
 
-        {/* Center Status Pill: Timer (rolling) or Removals Counter (planning) */}
+        {/* Center Status Pill: Timer + Limit (rolling) or Removals Counter (planning) */}
         <div className="flex flex-col items-center mx-auto sm:mx-0 order-3 sm:order-2 w-full sm:w-auto justify-center">
           {isRolling ? (
             <div className="glass-panel-glow rounded-2xl px-5 py-2 flex items-center sm:flex-col gap-3 sm:gap-1 shadow-xl border border-emerald-500/30">
-              <div className={`font-mono text-xl sm:text-2xl font-black ${timerColor} leading-none tabular-nums`}>
-                {elapsedTime.toFixed(1)}
-                <span className="text-xs text-neutral-400 ml-0.5">s</span>
+              <div className="flex items-baseline gap-1 font-mono leading-none tabular-nums">
+                <span className={`text-xl sm:text-2xl font-black ${timerColor}`}>
+                  {elapsedTime.toFixed(1)}
+                </span>
+                <span className="text-xs text-neutral-400">/ {level.timeLimit}s</span>
               </div>
               <StarDisplay stars={stars} size="sm" />
             </div>
@@ -96,12 +98,12 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
           )}
         </div>
 
-        {/* Top-Right Quick Utility Actions */}
-        <div className="flex items-center gap-2 order-2 sm:order-3 shrink-0">
+        {/* Top-Right: Audio Mute Toggle */}
+        <div className="flex items-center gap-1.5 order-2 sm:order-3">
           <button
             onClick={toggleMute}
-            aria-label={muted ? 'Unmute' : 'Mute'}
-            className="glass-panel min-w-[42px] min-h-[42px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 hover:border-emerald-400/50 active:scale-95 transition-all text-xs font-semibold text-neutral-200"
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            className="glass-panel min-w-[44px] min-h-[44px] px-3 rounded-xl flex items-center justify-center gap-1.5 hover:border-emerald-400/50 active:scale-95 transition-all text-xs font-semibold text-neutral-200"
           >
             {muted ? (
               <SoundMuteIcon className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -109,14 +111,6 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
               <SoundOnIcon className="w-4 h-4 text-emerald-400 shrink-0" />
             )}
             <span className="hidden md:inline">{muted ? 'Muted' : 'Audio'}</span>
-          </button>
-          <button
-            onClick={onReset}
-            aria-label="Reset level"
-            className="glass-panel min-w-[42px] min-h-[42px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 hover:border-emerald-400/50 active:scale-95 transition-all group text-xs font-semibold text-neutral-200"
-          >
-            <RetryIcon className="w-4 h-4 text-neutral-300 group-hover:text-emerald-400 transition-colors shrink-0" />
-            <span className="hidden md:inline">Reset</span>
           </button>
         </div>
       </header>
@@ -126,7 +120,6 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
 
       {/* ── Bottom Controls Dock ────────────────────────────────── */}
       <footer className="w-full max-w-5xl mx-auto flex flex-col gap-2.5 pointer-events-auto">
-        {/* Ball Speed Selector — visible while planning */}
         {phase === 'PLAYING' && (
           <div className="flex flex-col items-center gap-1">
             <div className="glass-panel-glow rounded-2xl p-1.5 border border-emerald-500/25 flex items-center gap-1 sm:gap-1.5 shadow-xl max-w-full overflow-x-auto">
@@ -135,7 +128,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
               </span>
               {SPEED_PRESETS.map((preset) => {
                 const active = ballSpeed === preset.value;
-                const isChaos = preset.label === 'Chaos';
+                const isChaos = isChaosSpeed(preset.value);
                 return (
                   <button
                     key={preset.label}
@@ -155,9 +148,9 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
                 );
               })}
             </div>
-            {isChaosSpeed && (
+            {chaos && (
               <span className="text-[11px] font-mono text-amber-300 bg-neutral-950/85 px-2.5 py-0.5 rounded-full border border-amber-500/30">
-                ⚡ Max Speed: High bounce & unpredictable ricochets!
+                Max Speed: High bounce &amp; unpredictable ricochets!
               </span>
             )}
           </div>
@@ -165,7 +158,6 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
 
         {/* Action Buttons Row */}
         <div className="flex items-center justify-between gap-2 sm:gap-4">
-          {/* Levels Button — always shows icon + text label */}
           <button
             onClick={onMenu}
             aria-label="Go to level select"
@@ -175,12 +167,10 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
             <span>Levels</span>
           </button>
 
-          {/* Center Launch Button */}
           <div className="flex-1 flex justify-center">
             <RollButton />
           </div>
 
-          {/* Restart Button — always shows icon + text label */}
           <button
             onClick={onReset}
             aria-label="Restart current level"
