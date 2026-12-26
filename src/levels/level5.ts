@@ -9,8 +9,10 @@ import type { LevelData } from './types';
  * • 3 tiles wide (x = -1, 0, 1) with solid guardrails at x = ±2 so the
  *   ball can NEVER fall off sideways even on Chaos speed.
  * • Ball launches +Z from z = -6 to finish at z = 8.
- * • 5 golden gate blocks sit dead-centre (x = 0) across the path.
- *   All 5 must be removed. Decoys at x = ±1 look tempting but don't block.
+ * • 5 golden gate blocks sit dead-centre (x = 0) across the path, flanked
+ *   by solid gate pillars at x = ±1 so the ball MUST clear every gate.
+ *   Side decoys at x = ±1 between gates and overhead arches look tempting
+ *   but don't block.
  * • Volcanic columns flanking the corridor get progressively TALLER
  *   toward the finish, giving a strong visual sense of "ascending the volcano".
  * • On Chaos speed the ball slams off the guardrails creating wild
@@ -40,6 +42,7 @@ const level5: LevelData = {
   theme: 'volcanic',
   parTime: 10,
   optimalRemovals: 5,
+  solution: ['removable-0', 'removable-1', 'removable-2', 'removable-3', 'removable-4'],
   timeLimit: 40,
   description:
     'Five golden gates guard the volcanic corridor. Chaos speed will bounce you off the walls — but you can\'t escape!',
@@ -102,14 +105,14 @@ const level5: LevelData = {
 
     // ─────────────────────────────────────────────────────
     // ESSENTIAL GATE BLOCKS  (5 required removals)
-    // All dead-centre at x = 0, y = 1.
-    // The ball physically cannot pass without removing each one.
+    // All dead-centre at x = 0, y = 1, flanked by static gate pillars
+    // at x = ±1 so the ball physically cannot bypass any gate.
     // ─────────────────────────────────────────────────────
-    { id: 'removable-0', position: [0, 1, -4], type: 'removable' as const, color: '#FFD700' },
-    { id: 'removable-1', position: [0, 1, -2], type: 'removable' as const, color: '#FFD700' },
-    { id: 'removable-2', position: [0, 1,  1], type: 'removable' as const, color: '#FFD700' },
-    { id: 'removable-3', position: [0, 1,  4], type: 'removable' as const, color: '#FFD700' },
-    { id: 'removable-4', position: [0, 1,  7], type: 'removable' as const, color: '#FFD700' },
+    ...([-4, -2, 1, 4, 7] as const).flatMap((z, i) => [
+      { id: `gate-l-${i}`, position: [-1, 1, z] as [number, number, number], type: 'static' as const, color: '#b91c1c' },
+      { id: `removable-${i}`, position: [0, 1, z] as [number, number, number], type: 'removable' as const, color: '#FFD700' },
+      { id: `gate-r-${i}`, position: [1, 1, z] as [number, number, number], type: 'static' as const, color: '#b91c1c' },
+    ]),
 
     // ─────────────────────────────────────────────────────
     // DECOY BLOCKS  (6 optional — removing them does nothing)

@@ -6,6 +6,7 @@ const level3: LevelData = {
   theme: 'autumn',
   parTime: 12,
   optimalRemovals: 1,
+  solution: ['removable-0'],
   timeLimit: 35,
   description: 'A solid roof hides the deflector inside the intersection. Rotate the camera to look inside!',
   ballStart: [0, 2.5, -4],
@@ -20,10 +21,12 @@ const level3: LevelData = {
     ...Array.from({ length: 4 }, (_, i) => ({ id: `floor-x-right-${i}`, position: [i + 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#92400e' })),
 
     // Walls - Entry Corridor
+    { id: 'wall-entry-back', position: [0, 1.0, -5], type: 'static', color: '#d97706' },
     ...[-4, -3, -2].map(z => ({ id: `wall-entry-l-${z}`, position: [-1, 1.0, z] as [number, number, number], type: 'static' as const, color: '#d97706' })),
     ...[-4, -3, -2].map(z => ({ id: `wall-entry-r-${z}`, position: [1, 1.0, z] as [number, number, number], type: 'static' as const, color: '#d97706' })),
     
     // Walls - Left Branch
+    { id: 'wall-left-end', position: [-5, 1.0, 0], type: 'static', color: '#d97706' },
     ...[-1, -2, -3, -4].map(x => ({ id: `wall-left-t-${x}`, position: [x, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#d97706' })),
     ...[-1, -2, -3, -4].map(x => ({ id: `wall-left-b-${x}`, position: [x, 1.0, 1] as [number, number, number], type: 'static' as const, color: '#d97706' })),
     
@@ -38,7 +41,7 @@ const level3: LevelData = {
     { id: 'wall-fwd-end', position: [0, 1.0, 4], type: 'static', color: '#d97706' },
 
     // Hidden Deflector inside the tunnel
-    { id: 'bounce-hidden', position: [0, 1.0, 0.6], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    { id: 'bounce-hidden', position: [0, 1.0, 0.6], rotation: [0, Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
 
     // The Tunnel Roof (y=2.0)
     ...[-1, 0, 1].flatMap(x => [-1, 0, 1].map(z => ({

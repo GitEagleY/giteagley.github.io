@@ -6,6 +6,7 @@ const level4: LevelData = {
   theme: 'snowy',
   parTime: 15,
   optimalRemovals: 3,
+  solution: ['removable-true-t3', 'removable-true-t2', 'removable-true-t1'],
   timeLimit: 40,
   description: 'Start from the peak and trace the avalanche down three tiers! Watch out for dead ends.',
   ballStart: [0, 2.5, -5],
@@ -44,29 +45,45 @@ const level4: LevelData = {
     // === RAMPS ===
     // Tier 3 -> Tier 2 (y=0.75, Z=-2)
     ...[-2, 0, 2].map(x => ({ id: `ramp-u-${x}`, position: [x, 0.75, -2] as [number, number, number], rotation: [Math.PI / 12, 0, 0] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
+    // Supporting floor under upper ramp dividers
+    ...[-1, 1].map(x => ({ id: `floor-div-u-${x}`, position: [x, 0.75, -2] as [number, number, number], type: 'floor' as const, color: '#bae6fd' })),
     // Ramp dividers
     ...[-1, 1].map(x => ({ id: `div-u-${x}`, position: [x, 2.0, -2] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
+    // Side walls closing upper ramp
+    { id: 'wall-ramp-u-l', position: [-3, 1.75, -2], type: 'static', color: '#e0f2fe' },
+    { id: 'wall-ramp-u-r', position: [3, 1.75, -2], type: 'static', color: '#e0f2fe' },
 
     // Tier 2 -> Tier 1 (y=0.25, Z=2)
     ...[-2, 0, 2].map(x => ({ id: `ramp-d-${x}`, position: [x, 0.25, 2] as [number, number, number], rotation: [Math.PI / 12, 0, 0] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
+    // Supporting floor under lower ramp dividers
+    ...[-1, 1].map(x => ({ id: `floor-div-d-${x}`, position: [x, 0.25, 2] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
     // Ramp dividers
     ...[-1, 1].map(x => ({ id: `div-d-${x}`, position: [x, 1.5, 2] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
+    // Side walls closing lower ramp
+    { id: 'wall-ramp-d-l', position: [-3, 1.25, 2], type: 'static', color: '#bae6fd' },
+    { id: 'wall-ramp-d-r', position: [3, 1.25, 2], type: 'static', color: '#bae6fd' },
 
     // === DEFLECTORS ===
-    // Tier 3: +Z to -X (Center to Left)
-    { id: 'bounce-t3-1', position: [0.3, 2.0, -4], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
-    // Tier 3: -X to +Z (Left down the ramp)
-    { id: 'bounce-t3-2', position: [-2.2, 2.0, -4.1], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Positioned using exact 45-degree reflection geometry:
+    // offset = (BALL_RADIUS + BUMPER_HALF_THICKNESS) / sqrt(2) ≈ 0.325 along the plate normal.
+    // Tier 3: +Z (x=0) -> -X (z=-4)
+    { id: 'bounce-t3-1', position: [0.325, 2.0, -3.675], rotation: [0, Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+    // Tier 3: -X (z=-4) -> +Z (x=-2)
+    { id: 'bounce-t3-2', position: [-2.325, 2.0, -4.325], rotation: [0, Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
 
-    // Tier 2: +Z to +X (Left to Center)
-    { id: 'bounce-t2-1', position: [-2, 1.5, 0.3], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
-    // Tier 2: +X to +Z (Center down the ramp)
-    { id: 'bounce-t2-2', position: [0, 1.5, 0], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Tier 2: +Z (x=-2) -> +X (z=0)
+    { id: 'bounce-t2-1', position: [-2.325, 1.5, 0.325], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+    // Tier 2: +X (z=0) -> +Z (x=0)
+    { id: 'bounce-t2-2', position: [0.15, 1.5, -0.325], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
 
-    // Tier 1: +Z to +X (Center to Right)
-    { id: 'bounce-t1-1', position: [0, 1.0, 4], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
-    // Tier 1: +X to +Z (Right to Finish)
-    // { id: 'bounce-t1-2', position: [1.7, 1.0, 3.9], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    // Tier 1: +Z (x=0) -> +X (z=4)
+    { id: 'bounce-t1-1', position: [-0.325, 1.0, 4.325], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+    // Tier 1: +X (z=4) -> +Z (x=2)
+    { id: 'bounce-t1-2', position: [2.325, 1.0, 3.675], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+
+    // Inner guide pillars keeping turns aligned down the ramps at every speed
+    { id: 'guide-t3-c', position: [-1, 2.0, -3], type: 'static', color: '#e0f2fe' },
+    { id: 'guide-t2-c', position: [-1, 1.5, 1], type: 'static', color: '#bae6fd' },
 
     // === ESSENTIAL PATH OBSTACLES (3 required removals) ===
     { id: 'removable-true-t3', position: [-2, 2.0, -3], type: 'removable', color: '#FFD700' },

@@ -1,48 +1,62 @@
 import { describe, it, expect } from 'vitest';
-import level1 from './level1';
-import level2 from './level2';
-import level3 from './level3';
-import level4 from './level4';
-import level5 from './level5';
-import type { LevelData, BlockDefinition } from './types';
+import { LEVELS } from './index';
 
-const ALL_LEVELS: LevelData[] = [level1, level2, level3, level4, level5];
+describe('Levels static validation', () => {
+  it('has unique level IDs', () => {
+    const ids = LEVELS.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 
-describe('Levels validation', () => {
-  ALL_LEVELS.forEach(level => {
+  LEVELS.forEach((level) => {
     describe(`Level ${level.id}: ${level.name}`, () => {
-      it('has a start position and a launch direction', () => {
-        expect(level.ballStart).toBeDefined();
-        expect(level.launchDirection).toBeDefined();
+      it('has a start position and normalized launch direction', () => {
+        expect(level.ballStart).toHaveLength(3);
+        const [x, y, z] = level.launchDirection;
+        expect(Math.hypot(x, y, z)).toBeCloseTo(1, 3);
       });
 
-      it('has a valid finish position', () => {
-        expect(level.finishPosition).toBeDefined();
-        expect(level.finishPosition.length).toBe(3);
+      it('has a valid finish position with floor beneath it', () => {
+        expect(level.finishPosition).toHaveLength(3);
+        const [fx, fy, fz] = level.finishPosition;
+        const hasFloor = level.blocks.some(
+          (b) =>
+            b.type === 'floor' &&
+            Math.abs(b.position[0] - fx) < 0.6 &&
+            Math.abs(b.position[2] - fz) < 0.6 &&
+            b.position[1] <= fy
+        );
+        expect(hasFloor).toBe(true);
       });
 
-      it('has a realistic par time', () => {
+      it('has realistic parTime and timeLimit > parTime', () => {
         expect(level.parTime).toBeGreaterThan(0);
         expect(level.parTime).toBeLessThan(60);
+        expect(level.timeLimit).toBeGreaterThan(level.parTime);
       });
 
-      it('contains blocks', () => {
-        expect(level.blocks.length).toBeGreaterThan(0);
-      });
-
-      it('has no duplicate block positions', () => {
+      it('has unique block IDs and no duplicate block positions', () => {
+        const ids = new Set<string>();
         const positions = new Set<string>();
         for (const block of level.blocks) {
-          const key = `${block.position[0]},${block.position[1]},${block.position[2]}`;
+          expect(ids.has(block.id)).toBe(false);
+          ids.add(block.id);
+
+          const key = block.position.map((n) => n.toFixed(3)).join(',');
           expect(positions.has(key)).toBe(false);
           positions.add(key);
         }
       });
-      
-      it('has solvable optimal removals', () => {
-        const removableBlocks = level.blocks.filter((b: BlockDefinition) => b.type === 'removable');
-        expect(level.optimalRemovals).toBeLessThanOrEqual(removableBlocks.length);
-        expect(level.optimalRemovals).toBeGreaterThanOrEqual(0);
+
+      it('has a valid optimal solution referencing removable blocks', () => {
+        const removableIds = new Set(
+          level.blocks.filter((b) => b.type === 'removable').map((b) => b.id)
+        );
+        expect(new Set(level.solution).size).toBe(level.solution.length);
+        for (const id of level.solution) {
+          expect(removableIds.has(id)).toBe(true);
+        }
+        expect(level.optimalRemovals).toBe(level.solution.length);
+        expect(level.optimalRemovals).toBeLessThanOrEqual(removableIds.size);
       });
     });
   });

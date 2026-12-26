@@ -6,6 +6,7 @@ const level1: LevelData = {
   theme: 'meadow',
   parTime: 6,
   optimalRemovals: 1,
+  solution: ['removable-0'],
   timeLimit: 20,
   description: 'Trace the ball’s launch line — only clear the lower gate on the active lane!',
   ballStart: [0, 2.5, -4],
@@ -62,6 +63,8 @@ const level1: LevelData = {
       type: 'static' as const,
       color: '#488248',
     })),
+    // Start backstop wall behind ballStart (x = 0, z = -5)
+    { id: 'wall-start-back', position: [0, 1.0, -5], type: 'static', color: '#5a9c5a' },
     // Backstop wall behind finish (x = 0, z = 5)
     { id: 'wall-finish-back', position: [0, 1.0, 5], type: 'static', color: '#5a9c5a' },
 

@@ -6,6 +6,7 @@ const level2: LevelData = {
   theme: 'meadow',
   parTime: 10,
   optimalRemovals: 3,
+  solution: ['removable-0', 'removable-1', 'removable-2'],
   timeLimit: 30,
   description: 'Read the heights carefully — some deflectors are just floating illusions!',
   ballStart: [0, 2.5, -4],
@@ -16,7 +17,7 @@ const level2: LevelData = {
     // Z-segment 1
     ...Array.from({ length: 5 }, (_, i) => ({ id: `floor-z1-${i}`, position: [0, 0, i - 4] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
     // X-segment
-    ...Array.from({ length: 3 }, (_, i) => ({ id: `floor-x-${i}`, position: [i + 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `floor-x-${i}`, position: [i + 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
     // Z-segment 2
     ...Array.from({ length: 4 }, (_, i) => ({ id: `floor-z2-${i}`, position: [4, 0, i + 1] as [number, number, number], type: 'floor' as const, color: '#3a8c3a' })),
 
@@ -27,16 +28,17 @@ const level2: LevelData = {
     ...Array.from({ length: 3 }, (_, i) => ({ id: `floor-fake-fwd-${i}`, position: [0, 0, i + 1] as [number, number, number], type: 'floor' as const, color: '#2f7330' })),
 
     // Walls - Z-segment 1
+    { id: 'wall-z1-back', position: [0, 1.0, -5], type: 'static', color: '#5a9c5a' },
     ...[0, 1, 3, 4].map(i => ({ id: `wall-z1-l-${i}`, position: [-1, 1.0, i - 4] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
     ...[0, 1, 2].map(i => ({ id: `wall-z1-r-${i}`, position: [1, 1.0, i - 4] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
 
     // Walls - X-segment
-    ...[1, 2, 3].map(i => ({ id: `wall-x-t-${i}`, position: [i, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    ...[1, 2, 3, 4].map(i => ({ id: `wall-x-t-${i}`, position: [i, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
     ...[1, 2, 3].map(i => ({ id: `wall-x-b-${i}`, position: [i, 1.0, 1] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
 
     // Walls - Z-segment 2
-    ...[3, 4].map(i => ({ id: `wall-z2-l-${i}`, position: [3, 1.0, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
-    ...[1, 2, 3, 4].map(i => ({ id: `wall-z2-r-${i}`, position: [5, 1.0, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    ...[2, 3, 4].map(i => ({ id: `wall-z2-l-${i}`, position: [3, 1.0, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
+    ...[0, 1, 2, 3, 4].map(i => ({ id: `wall-z2-r-${i}`, position: [5, 1.0, i] as [number, number, number], type: 'static' as const, color: '#5a9c5a' })),
     { id: 'wall-z2-end', position: [4, 1.0, 5], type: 'static', color: '#5a9c5a' },
 
     // Walls - Fake Left Branch
@@ -50,15 +52,14 @@ const level2: LevelData = {
     { id: 'wall-ff-end', position: [0, 1.0, 4], type: 'static', color: '#488248' },
 
     // True Deflectors
-    { id: 'bounce-1', position: [0, 1.0, 0.6], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
-    { id: 'bounce-2', position: [4.6, 1.0, 0], rotation: [0, -Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    { id: 'bounce-1', position: [0, 1.0, 0.6], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+    { id: 'bounce-2', position: [4.6, 1.0, 0], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
 
     // The Grand Illusion Deflector (Floating above Z=-2)
-    { id: 'bounce-fake-floating', position: [0, 2.0, -1.4], rotation: [0, Math.PI / 4, 0], type: 'static', color: '#4ade80' },
+    { id: 'bounce-fake-floating', position: [0, 2.0, -2], rotation: [0, Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
     // Supporting pillars for the illusion
     { id: 'pillar-ill-l', position: [-1, 2.0, -2], type: 'static', color: '#5a9c5a' },
     { id: 'pillar-ill-r', position: [1, 2.0, -2], type: 'static', color: '#5a9c5a' },
-    { id: 'arch-ill', position: [0, 2.0, -2], type: 'static', color: '#5a9c5a' }, // arch to anchor it visually
 
     // === ESSENTIAL PATH OBSTACLES (3 required removals) ===
     { id: 'removable-0', position: [0, 1.0, -1], type: 'removable', color: '#FFD700' },
@@ -72,7 +73,7 @@ const level2: LevelData = {
     // Upper arch decoys over true path
     { id: 'removable-arch-0', position: [0, 2.0, -1], type: 'removable', color: '#FFD700' },
     { id: 'removable-arch-1', position: [2, 2.0, 0], type: 'removable', color: '#FFD700' },
-    { id: 'removable-arch-2', position: [4, 2.3, 2], type: 'removable', color: '#FFD700' },
+    { id: 'removable-arch-2', position: [4, 2.0, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 
