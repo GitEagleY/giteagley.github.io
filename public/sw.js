@@ -33,6 +33,11 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        const fallback = await caches.match('/');
+        return fallback ?? Response.error();
+      })
   );
 });
