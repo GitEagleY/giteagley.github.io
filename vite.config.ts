@@ -11,13 +11,15 @@ export default defineConfig({
     target: 'es2020',
     // Disable inline sourcemaps in production (reduces bundle size)
     sourcemap: false,
+    // Skip gzip size calculations on every build (saves time on large 3D/WASM chunks)
+    reportCompressedSize: false,
     // Do not eagerly modulepreload lazy 3D/physics chunks on the Main Menu.
     modulePreload: {
       resolveDependencies: (_filename, deps) =>
         deps.filter((dep) => !/(^|\/)(three|r3f|rapier)-/.test(dep)),
     },
-    // Raise chunk-size warning threshold (three.js chunks are legitimately large)
-    chunkSizeWarningLimit: 2000,
+    // Raise chunk-size warning threshold (lazy Rapier WASM chunk is ~2.26 MB)
+    chunkSizeWarningLimit: 2500,
     rolldownOptions: {
       output: {
         codeSplitting: {
