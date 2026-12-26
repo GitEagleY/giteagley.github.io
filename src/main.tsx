@@ -62,3 +62,12 @@ createRoot(rootEl).render(
     <App />
   </AppErrorBoundary>
 );
+
+// Register minimal Service Worker in production so browsers offer desktop/mobile install.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      logger.warn('Service worker registration failed:', err);
+    });
+  });
+}
