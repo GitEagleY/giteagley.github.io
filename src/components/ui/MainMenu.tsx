@@ -6,9 +6,10 @@ import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon } 
 interface MainMenuProps {
   onPlay: () => void;
   onLevelSelect: () => void;
+  onPrefetchGame?: () => void;
 }
 
-export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
+export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProps) {
   const levelStars = useProgressStore((s) => s.levelStars);
   const unlockedLevels = useProgressStore((s) => s.unlockedLevels);
   const muted = useAudioStore((s) => s.muted);
@@ -27,7 +28,15 @@ export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
       }}
     >
       <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
-        <img src="./menu-bg.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" />
+        <img
+          src="/menu-bg.jpg"
+          alt=""
+          width={1280}
+          height={714}
+          decoding="async"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover opacity-40"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/80 via-neutral-950/50 to-neutral-950/90" />
         <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-emerald-950/25 to-transparent" />
       </div>
@@ -41,13 +50,13 @@ export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
           <span className="inline-flex items-center gap-1.5 text-neutral-300">
             <TrophyIcon className="w-4 h-4 text-emerald-400 shrink-0" />
             <strong className="text-white font-bold">{unlockedLevels.length}</strong>
-            <span className="text-neutral-500">/{LEVEL_COUNT} Levels</span>
+            <span className="text-neutral-400">/{LEVEL_COUNT} Levels</span>
           </span>
           <span className="w-px h-3.5 bg-neutral-700/80" aria-hidden="true" />
           <span className="inline-flex items-center gap-1.5 text-neutral-300">
             <StarIcon className="w-4 h-4 text-yellow-400 shrink-0" />
             <strong className="text-white font-bold">{totalStars}</strong>
-            <span className="text-neutral-500">/{maxStars}</span>
+            <span className="text-neutral-400">/{maxStars}</span>
           </span>
         </div>
 
@@ -107,6 +116,8 @@ export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
             <button
               type="button"
               onClick={onPlay}
+              onPointerEnter={onPrefetchGame}
+              onFocus={onPrefetchGame}
               className="w-full min-h-[52px] sm:min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-500 hover:from-emerald-400 hover:to-green-300 text-neutral-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/60 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 border-b-4 border-emerald-700"
             >
               <PlayIcon className="w-5 h-5 fill-current shrink-0" />
@@ -115,6 +126,8 @@ export function MainMenu({ onPlay, onLevelSelect }: MainMenuProps) {
             <button
               type="button"
               onClick={onLevelSelect}
+              onPointerEnter={onPrefetchGame}
+              onFocus={onPrefetchGame}
               className="w-full min-h-[48px] sm:min-h-[52px] px-6 py-3 rounded-2xl bg-neutral-900/90 hover:bg-neutral-800/90 text-white font-bold text-sm sm:text-base tracking-wide border border-emerald-500/25 hover:border-emerald-400/50 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
             >
               <MenuIcon className="w-4 h-4 text-emerald-400 shrink-0" />

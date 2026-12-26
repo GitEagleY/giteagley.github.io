@@ -51,6 +51,15 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
         paddingRight: 'max(10px, env(safe-area-inset-right, 0px))',
       }}
     >
+      {/* Hidden semantic breadcrumb trail (keeps mobile HUD compact) */}
+      <nav aria-label="Breadcrumb" className="sr-only">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li>Select Stage</li>
+          <li aria-current="page">Level {currentLevelId}: {level.name}</li>
+        </ol>
+      </nav>
+
       {/* ── Top HUD Bar (mobile-first: single clean audio button, no duplicate Reset) ── */}
       <header className="w-full max-w-5xl mx-auto flex flex-wrap items-start justify-between gap-2 pointer-events-auto">
         {/* Level Info Card */}
@@ -95,7 +104,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
                 <strong className={overOptimal ? 'text-amber-400 font-bold' : 'text-white font-bold'}>
                   {removedBlockIds.size}
                 </strong>
-                <span className="text-neutral-500 mx-1">/</span>
+                <span className="text-neutral-400 mx-1">/</span>
                 <span className="text-emerald-400 font-mono font-semibold">{level.optimalRemovals} opt</span>
               </span>
               <span className="hidden sm:inline-block w-px h-3.5 bg-neutral-700" />

@@ -6,9 +6,10 @@ import { LEVELS } from '../../levels';
 interface LevelSelectProps {
   onSelectLevel: (id: number) => void;
   onBack: () => void;
+  onPrefetchGame?: () => void;
 }
 
-export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
+export function LevelSelect({ onSelectLevel, onBack, onPrefetchGame }: LevelSelectProps) {
   const unlockedLevels = useProgressStore((s) => s.unlockedLevels);
   const levelStars = useProgressStore((s) => s.levelStars);
   const totalStars = Object.values(levelStars).reduce((a, b) => a + b, 0 as number);
@@ -23,9 +24,32 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      {/* Background — unchanged */}
+      {/* Skip link for keyboard navigation */}
+      <a
+        href="#levels-grid"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-emerald-500 focus:text-neutral-950 focus:font-bold"
+      >
+        Skip to levels list
+      </a>
+
+      {/* Hidden semantic breadcrumb trail */}
+      <nav aria-label="Breadcrumb" className="sr-only">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li aria-current="page">Select Stage</li>
+        </ol>
+      </nav>
+
+      {/* Background */}
       <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
-        <img src="./level-select-bg.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-35" />
+        <img
+          src="/level-select-bg.jpg"
+          alt=""
+          width={1280}
+          height={714}
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/90 via-neutral-950/60 to-neutral-950/95" />
       </div>
 
@@ -83,7 +107,7 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
 
       {/* Scrollable Level Cards Grid */}
       <main className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-8">
-        <ul className="w-full max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 list-none p-0 m-0">
+        <ul id="levels-grid" className="w-full max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 list-none p-0 m-0">
           {LEVELS.map((level) => {
             const isUnlocked = unlockedLevels.includes(level.id);
             const stars = (levelStars[level.id] ?? 0) as 0 | 1 | 2 | 3;
@@ -95,6 +119,8 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
                 type="button"
                 disabled={!isUnlocked}
                 onClick={() => isUnlocked && onSelectLevel(level.id)}
+                onPointerEnter={isUnlocked ? onPrefetchGame : undefined}
+                onFocus={isUnlocked ? onPrefetchGame : undefined}
                 aria-label={isUnlocked ? `Play Level ${level.id}: ${level.name}` : `Level ${level.id} is locked`}
                 className={[
                   'w-full relative rounded-2xl p-5 text-left transition-all duration-200 border flex flex-col justify-between gap-4 min-h-[188px]',
@@ -112,7 +138,7 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
                           'w-10 h-10 rounded-xl flex items-center justify-center font-black text-base shrink-0 transition-colors',
                           isUnlocked
                             ? 'bg-emerald-500 text-neutral-950 group-hover:bg-emerald-400 shadow-md shadow-emerald-950/50'
-                            : 'bg-neutral-800 text-neutral-500',
+                            : 'bg-neutral-800 text-neutral-400',
                         ].join(' ')}
                       >
                         {isUnlocked ? level.id : <LockIcon className="w-4 h-4" />}
@@ -150,7 +176,7 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
                     </span>
                     <span>
                       Opt: <strong className="text-emerald-400">{level.optimalRemovals}</strong>
-                      <span className="text-neutral-500">/{totalRemovables}</span>
+                      <span className="text-neutral-400">/{totalRemovables}</span>
                     </span>
                   </div>
 
