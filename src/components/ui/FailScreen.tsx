@@ -37,20 +37,18 @@ export function FailScreen({ reason, onRetry, onMenu }: FailScreenProps) {
   return (
     <div
       ref={dialogRef}
-      className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto"
+      className="absolute inset-0 flex items-center justify-center bg-black/75 z-50 pointer-events-auto p-4 select-none overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="fail-title"
       aria-describedby="fail-desc"
     >
-      <div className="glass-panel-glow border-red-500/35 rounded-3xl p-6 sm:p-7 max-w-sm w-full text-center shadow-2xl relative my-auto animate-modal">
-        <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-28 h-28 bg-red-500/20 rounded-full blur-2xl pointer-events-none" aria-hidden="true" />
-
-        <div className="w-14 h-14 mx-auto mb-3.5 rounded-2xl bg-red-950/60 border border-red-500/35 flex items-center justify-center">
-          <AlertCircleIcon className="w-7 h-7 text-red-400" />
+      <div className="voxel-panel border-[#ef4444] rounded-[2px] p-6 sm:p-7 max-w-sm w-full text-center relative my-auto animate-modal">
+        <div className="w-14 h-14 mx-auto mb-3.5 rounded-[2px] bg-[#450a0a] border-2 border-[#ef4444] flex items-center justify-center">
+          <AlertCircleIcon className="w-7 h-7 text-[#ef4444]" />
         </div>
 
-        <span className="text-[10px] font-mono uppercase tracking-widest text-red-300 font-bold bg-red-950/80 px-2.5 py-0.5 rounded-full border border-red-800/50">
+        <span className="inline-block text-[10px] font-mono uppercase tracking-widest text-[#fca5a5] font-bold bg-[#111312] px-2.5 py-0.5 rounded-[2px] border border-[#7f1d1d]">
           {copy.badge}
         </span>
         <h2 id="fail-title" className="text-xl sm:text-2xl font-black text-white tracking-tight mt-2">
@@ -65,7 +63,7 @@ export function FailScreen({ reason, onRetry, onMenu }: FailScreenProps) {
             ref={retryBtnRef}
             type="button"
             onClick={onRetry}
-            className="w-full min-h-[48px] sm:min-h-[52px] px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-neutral-950 font-black text-sm sm:text-base tracking-wide shadow-lg shadow-emerald-950/60 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-b-4 border-emerald-700"
+            className="voxel-btn-primary w-full min-h-[48px] sm:min-h-[52px] px-6 rounded-[2px] font-black text-sm sm:text-base tracking-wide flex items-center justify-center gap-2"
           >
             <RetryIcon className="w-4 h-4 fill-current shrink-0" />
             <span>TRY AGAIN</span>
@@ -73,9 +71,9 @@ export function FailScreen({ reason, onRetry, onMenu }: FailScreenProps) {
           <button
             type="button"
             onClick={onMenu}
-            className="w-full min-h-[44px] px-4 rounded-xl bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 hover:text-white font-semibold text-xs sm:text-sm border border-neutral-700/60 active:scale-95 transition-all flex items-center justify-center gap-2"
+            className="voxel-btn-secondary w-full min-h-[44px] px-4 rounded-[2px] font-bold text-xs sm:text-sm flex items-center justify-center gap-2"
           >
-            <MenuIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+            <MenuIcon className="w-4 h-4 text-[#22c55e] shrink-0" />
             <span>Level Select</span>
           </button>
         </div>

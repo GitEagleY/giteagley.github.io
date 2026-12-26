@@ -4,7 +4,7 @@ interface StarDisplayProps {
 }
 
 export function StarDisplay({ stars, size = 'sm' }: StarDisplayProps) {
-  const starSize = size === 'lg' ? 'w-8 h-8' : 'w-5 h-5';
+  const starSize = size === 'lg' ? 'w-7 h-7' : 'w-4 h-4';
   return (
     <div
       className="flex gap-1"
@@ -14,8 +14,7 @@ export function StarDisplay({ stars, size = 'sm' }: StarDisplayProps) {
       {[1, 2, 3].map((s) => (
         <span
           key={s}
-          className={`transition-all duration-300 ${s <= stars ? 'opacity-100 scale-110 text-yellow-400' : 'opacity-30 scale-90 text-gray-500'}`}
-          style={{ filter: s <= stars ? 'drop-shadow(0 0 6px rgba(255, 215, 0, 0.5))' : 'none' }}
+          className={s <= stars ? 'text-[#eab308]' : 'text-[#3f4642]'}
         >
           <svg
             aria-hidden="true"
