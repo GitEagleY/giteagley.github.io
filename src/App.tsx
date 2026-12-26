@@ -1,13 +1,18 @@
-import { Component, useState, startTransition, Suspense, useCallback, type ErrorInfo, type ReactNode } from 'react';
+import { Component, lazy, useEffect, useState, startTransition, Suspense, useCallback, type ErrorInfo, type ReactNode } from 'react';
 import { MainMenu } from './components/ui/MainMenu';
 import { LevelSelect } from './components/ui/LevelSelect';
-import { Scene } from './components/game/Scene';
 import { HUD } from './components/hud/HUD';
 import { WinScreen } from './components/ui/WinScreen';
 import { FailScreen } from './components/ui/FailScreen';
 import { useGameStore } from './store/gameStore';
 import { getLevel, getNextLevelId } from './levels';
 import { logger } from './utils/logger';
+
+const loadScene = () => import('./components/game/Scene');
+const Scene = lazy(() => loadScene().then((m) => ({ default: m.Scene })));
+const preloadScene = () => {
+  void loadScene();
+};
 
 type Screen = 'MENU' | 'LEVEL_SELECT' | 'GAME';
 
@@ -96,6 +101,17 @@ function App() {
   const currentLevel = getLevel(currentLevelId);
   const isGameActive = screen === 'GAME';
 
+  // Keep document title synchronized with the active screen for SEO and tab clarity.
+  useEffect(() => {
+    if (screen === 'MENU') {
+      document.title = 'Voxel Rolling — 3D Physics Puzzle Game';
+    } else if (screen === 'LEVEL_SELECT') {
+      document.title = 'Select Stage — Voxel Rolling';
+    } else {
+      document.title = `Level ${currentLevel.id}: ${currentLevel.name} — Voxel Rolling`;
+    }
+  }, [screen, currentLevel.id, currentLevel.name]);
+
   const goToMenu = useCallback(() => {
     leaveGame('MENU');
     startTransition(() => setScreen('MENU'));
@@ -178,13 +194,21 @@ function App() {
 
       {screen === 'MENU' && (
         <div className="absolute inset-0 z-20">
-          <MainMenu onPlay={() => startLevel(1)} onLevelSelect={goToLevelSelect} />
+          <MainMenu
+            onPlay={() => startLevel(1)}
+            onLevelSelect={goToLevelSelect}
+            onPrefetchGame={preloadScene}
+          />
         </div>
       )}
 
       {screen === 'LEVEL_SELECT' && (
         <div className="absolute inset-0 z-20">
-          <LevelSelect onSelectLevel={startLevel} onBack={goToMenu} />
+          <LevelSelect
+            onSelectLevel={startLevel}
+            onBack={goToMenu}
+            onPrefetchGame={preloadScene}
+          />
         </div>
       )}
     </div>

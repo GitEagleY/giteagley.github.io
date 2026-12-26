@@ -11,18 +11,25 @@ export default defineConfig({
     target: 'es2020',
     // Disable inline sourcemaps in production (reduces bundle size)
     sourcemap: false,
+    // Do not eagerly modulepreload lazy 3D/physics chunks on the Main Menu.
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((dep) => !/(^|\/)(three|r3f|rapier)-/.test(dep)),
+    },
     // Raise chunk-size warning threshold (three.js chunks are legitimately large)
     chunkSizeWarningLimit: 2000,
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
-            // Split large 3D/physics libraries into separate cacheable chunks
+            // Keep shared core libraries in small, eager chunks so lazy 3D/WASM chunks
+            // are never pulled into the initial Main Menu load.
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'zustand', test: /node_modules[\\/](zustand|use-sync-external-store)[\\/]/ },
+            // Heavy 3D/physics libraries — loaded lazily when entering a level
             { name: 'three', test: /node_modules[\\/]three/ },
             { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](fiber|drei)/ },
-            { name: 'rapier', test: /node_modules[\\/]@react-three[\\/]rapier/ },
-            // Keep React in its own chunk for long-term caching
-            { name: 'react', test: /node_modules[\\/]react(-dom)?[\\/]/ },
+            { name: 'rapier', test: /node_modules[\\/](@react-three[\\/]rapier|@dimforge[\\/]rapier)/ },
           ],
         },
       },
