@@ -9,8 +9,8 @@
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "lang": "en",
-  "background_color": "#050807",
-  "theme_color": "#050807",
+  "background_color": "#0b0718",
+  "theme_color": "#0b0718",
   "categories": ["games", "puzzle"],
   "icons": [
     {

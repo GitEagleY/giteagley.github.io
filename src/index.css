@@ -7,18 +7,21 @@
     --sab: env(safe-area-inset-bottom, 0px);
     --sal: env(safe-area-inset-left, 0px);
 
-    /* Retro-voxel geometric palette */
-    --vr-bg: #111312;
-    --vr-surface: #191c1a;
-    --vr-surface-2: #222624;
-    --vr-border: #2e3330;
-    --vr-border-strong: #3f4642;
-    --vr-accent: #22c55e;
-    --vr-accent-hover: #4ade80;
-    --vr-accent-dark: #14532d;
-    --vr-gold: #eab308;
-    --vr-danger: #ef4444;
-    --vr-text: #f4f4f5;
+    /* Retro arcade cabinet palette */
+    --arc-bg: #0b0718;
+    --arc-space: #000000;
+    --arc-panel: #140f2d;
+    --arc-panel-2: #1c153d;
+    --arc-border: #3b2f8a;
+    --arc-border-hi: #6d5ce7;
+    --arc-gold: #fbbf24;
+    --arc-gold-dark: #92400e;
+    --arc-green: #22c55e;
+    --arc-green-hi: #4ade80;
+    --arc-green-dark: #14532d;
+    --arc-red: #ef4444;
+    --arc-red-dark: #7f1d1d;
+    --arc-text: #f8fafc;
   }
 
   html,
@@ -27,9 +30,9 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: var(--vr-bg);
-    color: var(--vr-text);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Helvetica, Arial, sans-serif;
+    background-color: var(--arc-bg);
+    color: var(--arc-text);
+    font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
@@ -38,7 +41,7 @@
 
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
-    line-height: 1.15;
+    line-height: 1.25;
   }
 
   p, li {
@@ -56,8 +59,8 @@
   button:focus-visible,
   a:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid var(--vr-accent);
-    outline-offset: 2px;
+    outline: 2px solid var(--arc-gold);
+    outline-offset: 3px;
   }
 
   canvas {
@@ -66,71 +69,199 @@
   }
 }
 
-/* Scrollbar */
+/* Pixel scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--vr-bg);
+  background: var(--arc-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--vr-border-strong);
+  background: var(--arc-border);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--vr-accent);
+  background: var(--arc-gold);
 }
 
-/* Flat, sharp-edged voxel UI primitives */
 @layer components {
-  .voxel-panel {
-    background-color: var(--vr-surface);
-    border: 2px solid var(--vr-border-strong);
-    box-shadow: 4px 4px 0 #000000;
+  .font-pixel {
+    font-family: 'Press Start 2P', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
   }
 
-  .voxel-panel-flat {
-    background-color: var(--vr-surface);
-    border: 2px solid var(--vr-border);
+  .pixel-text-shadow {
+    text-shadow: 2px 2px 0 #000000;
   }
 
-  .voxel-btn-primary {
-    background-color: var(--vr-accent);
-    color: #0a0c0b;
-    border: 2px solid #16a34a;
-    box-shadow: 0 4px 0 var(--vr-accent-dark);
-    transition: background-color 80ms ease-out, transform 80ms ease-out, box-shadow 80ms ease-out;
+  .pixel-title-shadow {
+    text-shadow: 4px 4px 0 #000000;
   }
-  .voxel-btn-primary:hover {
-    background-color: var(--vr-accent-hover);
+
+  /* Notched 8-bit pixel borders (stepped corners via crisp box-shadow, no border-radius) */
+  .pixel-box {
+    background-color: var(--arc-panel);
+    box-shadow:
+      0 -3px 0 0 var(--arc-border),
+      0 3px 0 0 var(--arc-border),
+      -3px 0 0 0 var(--arc-border),
+      3px 0 0 0 var(--arc-border),
+      0 0 0 3px var(--arc-panel),
+      0 6px 0 0 #000000;
   }
-  .voxel-btn-primary:active {
+
+  .pixel-box-gold {
+    background-color: var(--arc-panel);
+    box-shadow:
+      0 -3px 0 0 var(--arc-gold),
+      0 3px 0 0 var(--arc-gold),
+      -3px 0 0 0 var(--arc-gold),
+      3px 0 0 0 var(--arc-gold),
+      0 0 0 3px var(--arc-panel),
+      0 6px 0 0 #000000;
+  }
+
+  .pixel-box-green {
+    background-color: var(--arc-panel);
+    box-shadow:
+      0 -3px 0 0 var(--arc-green),
+      0 3px 0 0 var(--arc-green),
+      -3px 0 0 0 var(--arc-green),
+      3px 0 0 0 var(--arc-green),
+      0 0 0 3px var(--arc-panel),
+      0 6px 0 0 #000000;
+  }
+
+  .pixel-box-red {
+    background-color: var(--arc-panel);
+    box-shadow:
+      0 -3px 0 0 var(--arc-red),
+      0 3px 0 0 var(--arc-red),
+      -3px 0 0 0 var(--arc-red),
+      3px 0 0 0 var(--arc-red),
+      0 0 0 3px var(--arc-panel),
+      0 6px 0 0 #000000;
+  }
+
+  /* Beveled 8-bit arcade buttons */
+  .pixel-btn {
+    background-color: var(--arc-panel-2);
+    color: var(--arc-text);
+    border: 2px solid #000000;
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.16),
+      inset 3px 0 0 rgba(255, 255, 255, 0.08),
+      inset 0 -4px 0 rgba(0, 0, 0, 0.45),
+      0 3px 0 #000000;
+    transition: background-color 80ms steps(2), transform 60ms steps(2), box-shadow 60ms steps(2);
+  }
+  .pixel-btn:hover {
+    background-color: #2a2159;
+  }
+  .pixel-btn:active {
     transform: translateY(2px);
-    box-shadow: 0 2px 0 var(--vr-accent-dark);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+      0 1px 0 #000000;
   }
 
-  .voxel-btn-secondary {
-    background-color: var(--vr-surface);
-    color: var(--vr-text);
-    border: 2px solid var(--vr-border-strong);
-    box-shadow: 0 3px 0 #000000;
-    transition: background-color 80ms ease-out, border-color 80ms ease-out, transform 80ms ease-out, box-shadow 80ms ease-out;
+  .pixel-btn-green {
+    background-color: var(--arc-green);
+    color: #052e16;
+    border: 2px solid #000000;
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.35),
+      inset 3px 0 0 rgba(255, 255, 255, 0.18),
+      inset 0 -4px 0 rgba(0, 0, 0, 0.28),
+      0 4px 0 #000000;
+    transition: background-color 80ms steps(2), transform 60ms steps(2), box-shadow 60ms steps(2);
   }
-  .voxel-btn-secondary:hover {
-    background-color: var(--vr-surface-2);
-    border-color: var(--vr-accent);
+  .pixel-btn-green:hover {
+    background-color: var(--arc-green-hi);
   }
-  .voxel-btn-secondary:active {
+  .pixel-btn-green:active {
     transform: translateY(2px);
-    box-shadow: 0 1px 0 #000000;
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.28),
+      0 2px 0 #000000;
+  }
+
+  .pixel-btn-amber {
+    background-color: var(--arc-gold);
+    color: #451a03;
+    border: 2px solid #000000;
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.4),
+      inset 3px 0 0 rgba(255, 255, 255, 0.2),
+      inset 0 -4px 0 rgba(0, 0, 0, 0.25),
+      0 4px 0 #000000;
+    transition: background-color 80ms steps(2), transform 60ms steps(2), box-shadow 60ms steps(2);
+  }
+  .pixel-btn-amber:hover {
+    background-color: #fcd34d;
+  }
+  .pixel-btn-amber:active {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+      0 2px 0 #000000;
+  }
+
+  .pixel-btn-red {
+    background-color: var(--arc-red);
+    color: #ffffff;
+    border: 2px solid #000000;
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.3),
+      inset 3px 0 0 rgba(255, 255, 255, 0.14),
+      inset 0 -4px 0 rgba(0, 0, 0, 0.3),
+      0 4px 0 #000000;
+    transition: background-color 80ms steps(2), transform 60ms steps(2), box-shadow 60ms steps(2);
+  }
+  .pixel-btn-red:hover {
+    background-color: #f87171;
+  }
+  .pixel-btn-red:active {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+      0 2px 0 #000000;
+  }
+
+  /* Subtle CRT scanlines + retro pixel grid (used on MENU and LEVEL_SELECT only) */
+  .crt-overlay {
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.18) 0px,
+        rgba(0, 0, 0, 0.18) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(to right, rgba(109, 92, 231, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(109, 92, 231, 0.06) 1px, transparent 1px);
+    background-size: 100% 3px, 32px 32px, 32px 32px;
   }
 }
 
-/* Crisp modal entrance */
+/* Blinking arcade cursor */
+@keyframes pixelBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.pixel-blink {
+  animation: pixelBlink 1s steps(1, end) infinite;
+}
+
+/* Stepped pixel modal pop */
 @keyframes modalPop {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -139,7 +270,7 @@
 }
 
 .animate-modal {
-  animation: modalPop 120ms ease-out both;
+  animation: modalPop 140ms steps(4, end) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
