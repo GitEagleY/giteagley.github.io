@@ -44,10 +44,8 @@ To ensure every level is physically solvable and fun to play:
 
 ## 3. Registering the Level
 
-1. Create `src/levels/level<N>.ts`.
-2. Import in `src/App.tsx` and `src/components/hud/HUD.tsx` under `LEVELS`.
-3. Add to `ALL_LEVELS` array in `src/components/ui/LevelSelect.tsx`.
-4. Add the level to `src/levels/levels.test.ts` so its geometry is automatically verified.
+1. Create `src/levels/level<N>.ts` implementing `LevelData` (including `solution` with the optimal removable block IDs, and `shape: 'bumper'` on 45-degree deflectors).
+2. Add the level to `LEVELS` in `src/levels/index.ts`. The app, level select, main menu, and both static & physics test suites read from this registry automatically.
 
 ---
 

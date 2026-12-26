@@ -27,7 +27,7 @@ Full architectural, technical, and mechanical documentation is available in [`do
 
 ## How to Play
 
-1. **Study the Level**: The isometric 3D view shows the entire voxel maze. Rotate the camera with a one-finger drag on mobile or right-click drag on PC.
+1. **Study the Level**: The isometric 3D view shows the entire voxel maze. Rotate the camera with a one-finger drag on mobile or left-click drag on PC.
 2. **Identify Removable Blocks**: Glowing golden blocks indicate removable obstacles.
 3. **Tap / Click to Remove**: Tapping a golden block removes both its visual mesh and its physics collider immediately.
 4. **Press Roll!**: Launches the ball with smooth, natural physics.
@@ -50,8 +50,8 @@ Full architectural, technical, and mechanical documentation is available in [`do
 | Stars | Condition |
 |---|---|
 | 1 Star | Ball reached the finish line |
-| 2 Stars | Under par time OR used <= optimal block removals |
-| 3 Stars | Under par time AND used <= optimal block removals |
+| 2 Stars | Time ≤ 1.5× par time OR used ≤ optimal block removals |
+| 3 Stars | Time ≤ par time AND used ≤ optimal block removals |
 
 ---
 
@@ -59,13 +59,13 @@ Full architectural, technical, and mechanical documentation is available in [`do
 
 Each level introduces genuine puzzle deduction — not all golden blocks should be removed! Guardrail blocks, trap corridors, and decoy blocks must be identified to achieve 3-star mastery:
 
-| Level | Name | Theme | Par Time | Optimal Removals | Total Removable | Mechanic |
-|---|---|---|---|---|---|---|
-| 1 | **Baby Steps** | Meadow | 6s | 1 | 2 | Straight corridor; tutorial on ignoring decoy blocks |
-| 2 | **First Bend** | Meadow | 8s | 2 | 4 | 90-degree corner with corner deflector & side decoy blocks |
-| 3 | **Fork in the Road** | Autumn | 10s | 3 | 5 | Diverging paths; avoiding dead-end trap corridors |
-| 4 | **Up & Over** | Snowy | 8s | 3 | 5 | Elevation rise where protective guardrails must stay intact |
-| 5 | **The Gauntlet** | Volcanic | 14s | 5 | 8 | 3D maze combining successive 90-degree reflections & decoys |
+| Level | Name | Theme | Par Time | Time Limit | Optimal Removals | Total Removable | Mechanic |
+|---|---|---|---|---|---|---|---|
+| 1 | **Twin Channels** | Meadow | 6s | 20s | 1 | 8 | Straight corridor with parallel decoy lanes & overhead arch decoys |
+| 2 | **The Grand Illusion** | Meadow | 10s | 30s | 3 | 8 | Multi-turn track with floating decoy deflector & side branches |
+| 3 | **The Covered Tunnel** | Autumn | 12s | 35s | 1 | 5 | Hidden deflector beneath a solid roof; rotate camera to inspect |
+| 4 | **Alpine Slopes** | Snowy | 15s | 40s | 3 | 6 | Three-tier ramp descent with exact 90° deflectors & dead ends |
+| 5 | **The Gauntlet** | Volcanic | 10s | 40s | 5 | 11 | Gated volcanic corridor; all 5 central gates must be cleared |
 
 ---
 
@@ -77,17 +77,18 @@ voxel-rolling/
 ├── docs/                     # Detailed architectural and mechanical guides
 ├── public/                   # Favicon, OG social card, static assets
 └── src/
-    ├── main.tsx              # React 19 root with StrictMode
+    ├── main.tsx              # React 19 root with AppErrorBoundary
     ├── App.tsx               # Screen router (MENU, LEVEL_SELECT, GAME)
     ├── components/
-    │   ├── game/             # 3D R3F components (Canvas, Scene, Level, Ball, Blocks)
+    │   ├── game/             # 3D R3F components (Scene, Level, Ball, VoxelBlock, FinishLine)
     │   ├── hud/              # 2D heads-up display overlay (RollButton, Timer, Stars)
     │   └── ui/               # Full-screen menus (MainMenu, LevelSelect, WinScreen, FailScreen)
-    ├── levels/               # Typed level definitions (level1.ts through level5.ts)
+    ├── levels/               # Level registry (index.ts) and level1.ts–level5.ts
+    ├── physics/              # Shared physics config & headless Rapier simulator
     ├── store/                # Zustand stores (gameStore, progressStore, audioStore)
-    ├── hooks/                # Custom React hooks (useGameTimer, useStarRating)
+    ├── hooks/                # Custom React hooks (useStarRating)
     ├── audio/                # Procedural Web Audio API sound manager
-    └── utils/                # Constants and level parser
+    └── utils/                # Constants and logger
 ```
 
 ### Game State Machine

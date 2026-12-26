@@ -40,13 +40,13 @@ Voxel Rolling is built as a client-side reactive 3D puzzle game combining **Reac
 ## 2. Rendering Pipeline & Three.js Scene Graph
 
 ### React Three Fiber Integration
-- **`Canvas`**: Configured with `antialias: true`, high-performance power preference, and capped device pixel ratio (`dpr={[1, 2]}`) to prevent overheating on high-density mobile displays.
+- **`Canvas`**: Configured with `antialias: true`, `powerPreference: 'default'`, and capped device pixel ratio (`dpr={[1, 1.5]}`) to prevent overheating on high-density mobile displays. When menus are open, `frameloop="never"` and `<Physics paused>` stop rendering and simulation.
 - **Lighting Model**:
-  - `ambientLight` (intensity 0.7) for overall ambient illumination.
-  - `directionalLight` (intensity 1.4) positioned at `[12, 18, 12]` with single shadow map allocation (`1024x1024`) and negative shadow bias (`-0.0001`) to eliminate shadow acne without GPU strain.
-  - `hemisphereLight` (`#86efac` sky, `#064e3b` ground) creating natural outdoor voxel bounce lighting.
+  - `ambientLight` (intensity `0.85`) for overall ambient illumination.
+  - `directionalLight` (intensity `1.6`) positioned at `[12, 18, 12]` with single shadow map allocation (`1024x1024`) and negative shadow bias (`-0.0001`) to eliminate shadow acne without GPU strain.
+  - `hemisphereLight` (`#86efac` sky, `#064e3b` ground, intensity `0.65`) creating natural outdoor voxel bounce lighting.
 - **Camera Rigging & OrbitControls**:
-  - Isometric viewing angle set by default at `[center.x + 14, 15, center.z + 14]`.
+  - Isometric viewing angle set by default at `[center.x + 14, 15, center.z + 14]`, where `center` is computed from the level's bounding box.
   - `OrbitControls` configured with `makeDefault` and dynamically updated `target` to ensure smooth 360-degree rotation around the level's true center.
   - `touches={{ ONE: 0, TWO: 2 }}` maps single-finger touch to orbit rotation (`THREE.TOUCH.ROTATE`) and two-finger touch to pinch zoom (`THREE.TOUCH.DOLLY_PAN`).
 
@@ -54,14 +54,15 @@ Voxel Rolling is built as a client-side reactive 3D puzzle game combining **Reac
 
 ## 3. Physics Simulation (Rapier WASM)
 
-- **Isolated Physics Worlds**: The `<Physics key={level.id}>` provider uses the level ID as its reconciliation key. When changing levels, Rapier unmounts existing rigid bodies cleanly and instantiates fresh colliders, preventing memory leaks, desyncs, and state corruption.
-- **Continuous Collision Detection (CCD)**: Enabled on the ball (`ccd={true}`) to eliminate tunneling through thin deflectors or boundary walls at high frame steps.
+- **Shared Config & Headless Simulator**: All physics constants, materials, launch velocity, Chaos ricochet math, and `RunTracker` live in `src/physics/physicsConfig.ts` — shared between the live game and the headless Rapier test runner (`src/physics/simulateLevel.ts`).
+- **Isolated Physics Worlds**: The `<Physics key={level.id}>` provider uses the level ID as its reconciliation key. When changing levels, Rapier unmounts existing rigid bodies cleanly and instantiates fresh colliders.
+- **Continuous Collision Detection (CCD)**: Enabled on the ball (`ccd={true}`) to eliminate tunneling through thin deflectors or boundary walls at high speeds.
 - **Ball Dynamics**:
-  - Mass: Explicitly set to `1.5` kg.
-  - Restitution: Kept low (`0.15`) so the ball hugs the track surface without erratic vertical bouncing.
-  - Friction: Tuned to `0.6` for realistic surface grip.
-  - Linear/Angular Damping: Set to `0.12` and `0.15` to ensure steady, predictable, and trackable velocity.
-- **Controlled Launch**: Rather than applying an unbounded impulse to auto-computed mass, `setLinvel` initializes the ball at a steady 3.0 m/s roll.
+  - Mass: `1.5` kg.
+  - Speed presets: `Slow` (3.5), `Normal` (6.5, default), `Fast` (10.0), `Chaos` (15.0).
+  - Restitution, friction, and linear/angular damping scale with the selected speed via `getBallMaterial(speed)`.
+  - Bumper blocks use `restitution: 1.0` with `CoefficientCombineRule.Max` so 45-degree deflectors produce crisp 90-degree turns at every speed.
+- **Controlled Launch**: `setLinvel` initializes the ball along `launchDirection` inside `useFrame` to avoid effect-vs-frame races.
 
 ---
 
@@ -83,6 +84,6 @@ The state layer is divided into three isolated stores following Single Responsib
 
 ## 5. Performance & Build Optimizations
 
-- **Vite Rolldown Manual Chunks**: Heavy runtime libraries are partitioned into dedicated vendor chunks (`three`, `r3f`, `rapier`, `postprocessing`), enabling aggressive parallel downloads and browser caching.
+- **Vite Rolldown Manual Chunks**: Heavy runtime libraries are partitioned into dedicated vendor chunks (`three`, `r3f`, `rapier`, `react`), enabling aggressive parallel downloads and browser caching.
 - **Memoized Block Lists**: Level block parsing (`useMemo`) avoids rebuilding the mesh tree every frame.
 - **Zero Heavy Image Assets**: UI icons, logos, favicons, and social cards use vector SVGs and procedural Web Audio API tones, keeping initial download small and load times instant.

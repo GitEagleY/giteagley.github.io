@@ -50,15 +50,11 @@ Pushing to the `main` branch will automatically trigger the GitHub Actions workf
 
 ### 4. Enable GitHub Pages
 
-Once the GitHub Actions workflow finishes successfully for the first time, it will automatically create a new branch called `gh-pages` and push the compiled website there. Now, you need to tell GitHub to serve this branch.
-
 1. Go to your repository **Settings**.
 2. In the left sidebar, click on **Pages**.
-3. Under **Build and deployment**, ensure the **Source** dropdown is set to **Deploy from a branch**.
-4. Under **Branch**, select the **`gh-pages`** branch from the dropdown. Keep the folder as `/ (root)`.
-5. Click **Save**.
+3. Under **Build and deployment**, set the **Source** dropdown to **GitHub Actions**.
 
-GitHub will now deploy your site. Within a few minutes, you will see a message at the top of the Pages settings with the live URL of your deployed application.
+Once the workflow finishes on `main`, GitHub Pages serves the deployed site automatically.
 
 ---
 
@@ -68,15 +64,11 @@ This repository uses [GitHub Actions](https://docs.github.com/en/actions) to aut
 
 Here is a breakdown of what happens automatically when you push to the `main` branch:
 
-1. **Trigger:** The workflow is triggered on every push or pull request to the `main` branch.
+1. **Trigger:** The workflow runs on pushes and pull requests to `main`, plus manual `workflow_dispatch`.
 2. **Quality & Tests Job:**
-   - **Environment Setup:** Spins up an Ubuntu runner, checks out your code, and sets up Node.js 20.
-   - **Dependencies:** Installs project dependencies using `npm ci`.
-   - **Checks:** Runs the `oxlint` linter, executes the TypeScript compiler (`tsc`) to verify types, and runs your Vitest automated test suite.
-   - **Build:** Executes `npm run build` (which runs Vite) to compile the React code into highly optimized static HTML, CSS, and JS files placed inside the `dist/` directory.
-   - **Artifacts:** Uploads the `dist/` directory as an artifact so it can be passed to the next job.
-3. **Deploy Job (Push to `main` only):**
-   - **Download:** Retrieves the built `dist/` artifacts from the previous job.
-   - **NoJekyll Marker:** Creates a `.nojekyll` file. This tells GitHub Pages not to process the files using Jekyll, which is crucial because Vite builds files (like `_assets`) with prefixes that Jekyll ignores by default.
-   - **Publish:** Uses the `peaceiris/actions-gh-pages` action to take the contents of the `dist/` folder and push them cleanly to the `gh-pages` branch. 
-4. **GitHub Pages Serving:** GitHub's internal systems detect changes on the `gh-pages` branch and serve those static files across their global CDN to your custom GitHub Pages URL.
+   - Spins up an Ubuntu runner, checks out the code, and sets up **Node.js 22 LTS**.
+   - Installs dependencies using `npm ci`.
+   - Runs `oxlint`, `tsc -b --noEmit`, and the Vitest automated test suite (including headless Rapier physics solvability tests).
+   - Builds the production bundle (`npm run build`) and, on `main`, uploads `dist/` using `actions/upload-pages-artifact@v3`.
+3. **Deploy Job (Push / manual dispatch on `main` only):**
+   - Deploys the uploaded artifact directly to the `github-pages` environment using `actions/deploy-pages@v4`.

@@ -13,12 +13,12 @@ This document explains the core mechanics, collision dynamics, star calculation 
    - Player taps on golden blocks to remove them. Each removal is accompanied by a pop sound and immediate removal of both the visual mesh and the Rapier physics collider.
 2. **Action Phase (`ROLLING`)**:
    - The player presses the large **Roll!** button.
-   - The ball is launched at a brisk velocity (5.2 m/s) with Continuous Collision Detection (`ccd={true}`) along the level's `launchDirection`.
-   - The HUD timer activates and tracks elapsed time to the tenth of a second.
+   - The ball is launched at the chosen speed preset (`Slow` 3.5, `Normal` 6.5, `Fast` 10.0, `Chaos` 15.0 m/s) with Continuous Collision Detection (`ccd={true}`) along the level's `launchDirection`.
+   - The HUD timer accumulates frame delta (pausing cleanly when tabs are backgrounded) and shows the level's `timeLimit`.
    - Live star estimation is displayed on the HUD.
 3. **Outcome (`WIN` / `FAIL`)**:
-   - **Win**: The ball reaches within 0.85m of the finish line marker. Victory fanfare plays, stars are calculated, best score is saved to `localStorage`, and the next level is unlocked.
-   - **Fail**: The ball falls below `Y = -5` (dropped into the void). Fall sound plays, and the user can instantly tap **Restart Level** to try again.
+   - **Win**: The ball reaches within `0.98m` horizontally and `1.35m` vertically of the finish marker. Victory fanfare plays, stars are calculated, best score is saved to `localStorage`, and the next level is unlocked.
+   - **Fail**: Triggered atomically if the ball drops below `Y = -5` (`fell`), stops moving (`< 0.12 m/s` for `1.5s` after the `0.8s` grace period, `stuck`), or exceeds `timeLimit` (`timeout`).
 
 ---
 
@@ -30,8 +30,8 @@ This document explains the core mechanics, collision dynamics, star calculation 
 | `static` | Jade green cube (`#5a9c5a`) | Fixed cuboid | No | Boundary walls and guidance rails |
 | `removable` (Essential) | Glowing gold (`#FFD700`) with orange emissive pulse | Fixed cuboid | Yes (tap) | Obstacles that must be cleared to allow passage |
 | `removable` (Decoy / Puzzle) | Glowing gold (`#FFD700`) with orange emissive pulse | Fixed cuboid | Yes (tap) | Optional blocks, dead-end traps, or protective guardrails; removing them costs removals and forfeits 3 stars! |
-| `bounce` / `splitter` | Angled jade green block (`#4ade80`) | Fixed rotated cuboid | No | 45-degree angled deflectors that reflect the ball's momentum by 90 degrees |
-| `finish` | Glowing emerald goal with flag | Sensor | No | Win detection trigger |
+| `shape: 'bumper'` | Angled jade green block (`#4ade80`) | Fixed rotated cuboid (`restitution: 1.0`, `Max`) | No | 45-degree angled deflectors that reflect the ball's momentum by 90 degrees |
+| `finish` | Glowing emerald goal with flag | Distance check (`0.98m` XZ, `1.35m` Y) | No | Win detection trigger |
 
 ---
 
@@ -77,17 +77,13 @@ export function calculateStars(
   level: LevelData,
   elapsedTime: number,
   blocksRemoved: number
-): 0 | 1 | 2 | 3 {
-  const underTime = elapsedTime <= level.parTime;
-  const underRemovals = blocksRemoved <= level.optimalRemovals;
+): 1 | 2 | 3 {
+  const threeStarTime = elapsedTime <= level.parTime * STAR_THRESHOLDS.THREE_STAR_TIME_MULTIPLIER;
+  const twoStarTime = elapsedTime <= level.parTime * STAR_THRESHOLDS.TWO_STAR_TIME_MULTIPLIER;
+  const optimalRemovals = blocksRemoved <= level.optimalRemovals * STAR_THRESHOLDS.THREE_STAR_REMOVALS_MULTIPLIER;
 
-  // 3 Stars: Met BOTH time and removal efficiency targets
-  if (underTime && underRemovals) return 3;
-
-  // 2 Stars: Met EITHER time OR removal target
-  if (underTime || underRemovals) return 2;
-
-  // 1 Star: Reached the goal (completed level)
+  if (threeStarTime && optimalRemovals) return 3;
+  if (twoStarTime || optimalRemovals) return 2;
   return 1;
 }
 ```
@@ -96,10 +92,10 @@ export function calculateStars(
 
 ## 6. Overview of the 5 Levels
 
-| Level | Name | Theme | Par Time | Optimal Removals | Total Removable | Mechanic Focus |
-|---|---|---|---|---|---|---|
-| 1 | Baby Steps | Meadow | 6s | 1 | 2 | Straight corridor; tutorial on spotting decoy blocks |
-| 2 | First Bend | Meadow | 8s | 2 | 4 | 90-degree right turn with angled corner deflector & side decoys |
-| 3 | Fork in the Road | Autumn | 10s | 3 | 5 | Diverging tracks; avoiding dead-end trap corridors |
-| 4 | Up & Over | Snowy | 8s | 3 | 5 | Elevation rise where guardrail blocks must be kept intact |
-| 5 | The Gauntlet | Volcanic | 14s | 5 | 8 | Multi-turn 3D maze combining successive 90-degree reflections & decoys |
+| Level | Name | Theme | Par Time | Time Limit | Optimal Removals | Total Removable | Mechanic Focus |
+|---|---|---|---|---|---|---|---|
+| 1 | Twin Channels | Meadow | 6s | 20s | 1 | 8 | Straight corridor with parallel decoy lanes & overhead arch decoys |
+| 2 | The Grand Illusion | Meadow | 10s | 30s | 3 | 8 | Multi-turn track with floating decoy deflector & side branches |
+| 3 | The Covered Tunnel | Autumn | 12s | 35s | 1 | 5 | Hidden deflector beneath a solid roof; rotate camera to inspect |
+| 4 | Alpine Slopes | Snowy | 15s | 40s | 3 | 6 | Three-tier ramp descent with exact 90-degree deflectors & dead ends |
+| 5 | The Gauntlet | Volcanic | 10s | 40s | 5 | 11 | Gated volcanic corridor; all 5 central gates must be cleared |
