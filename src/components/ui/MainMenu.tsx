@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useProgressStore } from '../../store/progressStore';
 import { useAudioStore } from '../../store/audioStore';
 import { LEVEL_COUNT } from '../../levels';
@@ -16,10 +17,29 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
   const toggleMute = useAudioStore((s) => s.toggleMute);
   const totalStars = Object.values(levelStars).reduce((a, b) => a + b, 0 as number);
   const maxStars = LEVEL_COUNT * 3;
+  const [selected, setSelected] = useState<0 | 1>(0);
+
+  // Classic arcade cabinet menu navigation: ArrowUp / ArrowDown + Enter
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        setSelected((s) => (s === 0 ? 1 : 0));
+      } else if (event.key === 'Enter') {
+        const active = document.activeElement;
+        if (active && active.tagName === 'BUTTON') return;
+        event.preventDefault();
+        if (selected === 0) onPlay();
+        else onLevelSelect();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected, onPlay, onLevelSelect]);
 
   return (
     <div
-      className="absolute inset-0 flex flex-col bg-[#111312] text-white select-none overflow-y-auto overflow-x-hidden"
+      className="absolute inset-0 flex flex-col bg-[#0b0718] text-white select-none overflow-y-auto overflow-x-hidden"
       style={{
         paddingTop: 'max(12px, env(safe-area-inset-top, 0px))',
         paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))',
@@ -27,6 +47,7 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
         paddingRight: 'max(12px, env(safe-area-inset-right, 0px))',
       }}
     >
+      {/* Background image + midnight indigo tint + subtle CRT scanlines & grid */}
       <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
         <img
           src="/menu-bg.jpg"
@@ -35,28 +56,36 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
           height={714}
           decoding="async"
           fetchPriority="high"
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover opacity-55"
         />
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-[#0b0718]/70" />
+        <div className="absolute inset-0 crt-overlay" />
       </div>
 
-      {/* Top Navigation Bar */}
-      <header className="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between px-3 sm:px-6 py-2 sm:py-4 shrink-0">
+      {/* Top Arcade Status Row (floating Pac-Man style, no heavy box) */}
+      <header className="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between px-3 sm:px-6 py-2 sm:py-4 shrink-0 gap-3">
         <div
-          className="voxel-panel-flat inline-flex items-center gap-3 px-3.5 py-2 rounded-[2px] text-xs sm:text-sm font-medium"
+          className="inline-flex items-center gap-4 sm:gap-6 font-pixel text-[10px] sm:text-xs pixel-text-shadow"
           aria-label={`${unlockedLevels.length} of ${LEVEL_COUNT} levels unlocked, ${totalStars} of ${maxStars} stars collected`}
         >
-          <span className="inline-flex items-center gap-1.5 text-neutral-300">
-            <TrophyIcon className="w-4 h-4 text-[#22c55e] shrink-0" />
-            <strong className="text-white font-bold">{unlockedLevels.length}</strong>
-            <span className="text-neutral-400">/{LEVEL_COUNT} Levels</span>
-          </span>
-          <span className="w-[2px] h-4 bg-[#2e3330]" aria-hidden="true" />
-          <span className="inline-flex items-center gap-1.5 text-neutral-300">
-            <StarIcon className="w-4 h-4 text-[#eab308] shrink-0" />
-            <strong className="text-white font-bold">{totalStars}</strong>
-            <span className="text-neutral-400">/{maxStars}</span>
-          </span>
+          <div className="flex flex-col items-start gap-1">
+            <span className="text-[#fbbf24] flex items-center gap-1.5">
+              <TrophyIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>STAGES</span>
+            </span>
+            <span className="text-white">
+              {unlockedLevels.length}/{LEVEL_COUNT}
+            </span>
+          </div>
+          <div className="flex flex-col items-start gap-1">
+            <span className="text-[#fbbf24] flex items-center gap-1.5">
+              <StarIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>STARS</span>
+            </span>
+            <span className="text-white">
+              {totalStars}/{maxStars}
+            </span>
+          </div>
         </div>
 
         <button
@@ -64,17 +93,17 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
           onClick={toggleMute}
           aria-pressed={muted}
           aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          className="voxel-btn-secondary min-w-[44px] min-h-[44px] px-3.5 py-2 rounded-[2px] flex items-center gap-2 text-xs font-bold text-neutral-200"
+          className="pixel-btn min-w-[44px] min-h-[44px] px-3 py-2 flex items-center gap-2 font-pixel text-[10px] text-white"
         >
           {muted ? (
             <>
               <SoundMuteIcon className="w-4 h-4 text-neutral-400 shrink-0" />
-              <span>Muted</span>
+              <span className="hidden sm:inline">Muted</span>
             </>
           ) : (
             <>
               <SoundOnIcon className="w-4 h-4 text-[#22c55e] shrink-0" />
-              <span>Sound On</span>
+              <span className="hidden sm:inline">Sound On</span>
             </>
           )}
         </button>
@@ -83,8 +112,8 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
       {/* Main Hero Content */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-3 sm:px-6 py-4 my-auto">
         <div className="w-full max-w-md flex flex-col items-center text-center gap-6">
-          <div className="flex flex-col items-center gap-3">
-            <div className="voxel-panel w-20 h-20 sm:w-24 sm:h-24 rounded-[2px] flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <div className="pixel-box-gold w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
               <svg viewBox="0 0 100 100" className="w-13 h-13 sm:w-15 sm:h-15" aria-hidden="true" focusable="false">
                 <polygon points="50,15 80,32 50,50 20,32" fill="#34d399" />
                 <polygon points="20,32 50,50 50,82 20,64" fill="#059669" />
@@ -94,41 +123,66 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
               </svg>
             </div>
 
-            <span className="inline-flex items-center px-3 py-1 bg-[#191c1a] border-2 border-[#2e3330] rounded-[2px] text-[11px] font-mono uppercase tracking-widest text-[#22c55e] font-semibold">
+            <span className="font-pixel text-[9px] sm:text-[10px] tracking-wider text-[#22c55e] pixel-text-shadow">
               3D Isometric Physics Puzzle
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-none">
-            VOXEL <span className="text-[#22c55e]">ROLLING</span>
+          <h1 className="font-pixel text-2xl sm:text-4xl leading-snug tracking-tight text-white pixel-title-shadow">
+            VOXEL{' '}
+            <span className="text-[#fbbf24]">ROLLING</span>
           </h1>
 
-          <nav aria-label="Main menu" className="w-full flex flex-col gap-3">
+          <nav aria-label="Main menu" className="w-full flex flex-col gap-3.5 pt-1">
             <button
               type="button"
               onClick={onPlay}
-              onPointerEnter={onPrefetchGame}
-              onFocus={onPrefetchGame}
-              className="voxel-btn-primary w-full min-h-[52px] sm:min-h-[56px] px-6 py-3.5 rounded-[2px] font-black text-base sm:text-lg tracking-wide flex items-center justify-center gap-2.5"
+              onPointerEnter={() => {
+                setSelected(0);
+                onPrefetchGame?.();
+              }}
+              onFocus={() => {
+                setSelected(0);
+                onPrefetchGame?.();
+              }}
+              className="pixel-btn-green w-full min-h-[54px] px-5 py-3.5 font-pixel text-xs sm:text-sm tracking-wide flex items-center justify-center gap-3"
             >
-              <PlayIcon className="w-5 h-5 fill-current shrink-0" />
+              <span
+                aria-hidden="true"
+                className={selected === 0 ? 'pixel-blink' : 'opacity-0'}
+              >
+                &gt;
+              </span>
+              <PlayIcon className="w-4 h-4 fill-current shrink-0" />
               <span>PLAY NOW</span>
             </button>
             <button
               type="button"
               onClick={onLevelSelect}
-              onPointerEnter={onPrefetchGame}
-              onFocus={onPrefetchGame}
-              className="voxel-btn-secondary w-full min-h-[48px] sm:min-h-[52px] px-6 py-3 rounded-[2px] font-bold text-sm sm:text-base tracking-wide flex items-center justify-center gap-2.5"
+              onPointerEnter={() => {
+                setSelected(1);
+                onPrefetchGame?.();
+              }}
+              onFocus={() => {
+                setSelected(1);
+                onPrefetchGame?.();
+              }}
+              className="pixel-btn w-full min-h-[50px] px-5 py-3 font-pixel text-xs sm:text-sm tracking-wide flex items-center justify-center gap-3"
             >
-              <MenuIcon className="w-4 h-4 text-[#22c55e] shrink-0" />
+              <span
+                aria-hidden="true"
+                className={selected === 1 ? 'pixel-blink text-[#fbbf24]' : 'opacity-0'}
+              >
+                &gt;
+              </span>
+              <MenuIcon className="w-4 h-4 text-[#fbbf24] shrink-0" />
               <span>SELECT LEVEL</span>
             </button>
           </nav>
         </div>
       </main>
 
-      <footer className="relative z-10 text-center px-4 py-2 text-xs text-neutral-300 shrink-0">
+      <footer className="relative z-10 text-center px-4 py-2 text-xs text-neutral-300 pixel-text-shadow shrink-0">
         Drag to rotate camera · Tap golden blocks to remove · Avoid decoy removals for 3★
       </footer>
     </div>
