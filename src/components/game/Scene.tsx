@@ -134,9 +134,9 @@ export function Scene({ level, active }: SceneProps) {
         <div
           role="alert"
           aria-live="assertive"
-          className="absolute inset-0 flex items-center justify-center bg-[#050807]/90 z-40 p-4"
+          className="absolute inset-0 flex items-center justify-center bg-black/85 z-40 p-4"
         >
-          <div className="glass-panel-glow rounded-2xl p-5 max-w-xs w-full text-center space-y-2 border border-amber-500/30">
+          <div className="voxel-panel border-[#eab308] rounded-[2px] p-5 max-w-xs w-full text-center space-y-2">
             <h2 className="text-base font-black text-white">3D Graphics Paused</h2>
             <p className="text-xs text-neutral-300">
               WebGL context was lost. Waiting for the browser to restore it...

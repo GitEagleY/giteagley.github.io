@@ -43,15 +43,15 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
       return (
         <div
           role="alert"
-          className="absolute inset-0 flex items-center justify-center bg-[#050807] p-4 z-50"
+          className="absolute inset-0 flex items-center justify-center bg-[#111312] p-4 z-50"
         >
-          <div className="glass-panel-glow rounded-3xl p-6 max-w-sm w-full text-center space-y-4 border border-emerald-500/30">
+          <div className="voxel-panel border-[#ef4444] rounded-[2px] p-6 max-w-sm w-full text-center space-y-4">
             <h2 className="text-lg font-black text-white">3D Renderer Error</h2>
             <p className="text-xs text-neutral-300 leading-relaxed">
               The 3D view encountered an unexpected error and needs to re-initialize.
             </p>
             {this.state.message && (
-              <p className="text-[11px] font-mono text-red-300/90 bg-red-950/50 border border-red-800/40 rounded-lg px-2.5 py-1.5 break-words">
+              <p className="text-[11px] font-mono text-red-300 bg-[#111312] border border-[#7f1d1d] rounded-[2px] px-2.5 py-1.5 break-words">
                 {this.state.message}
               </p>
             )}
@@ -62,7 +62,7 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
                   this.setState({ hasError: false, message: '' });
                   this.props.onRetry();
                 }}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500 text-neutral-950 font-bold text-sm"
+                className="voxel-btn-primary w-full min-h-[44px] px-4 py-2.5 rounded-[2px] font-bold text-sm"
               >
                 Retry 3D View
               </button>
@@ -72,7 +72,7 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
                   this.setState({ hasError: false, message: '' });
                   this.props.onBackToMenu();
                 }}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-neutral-900 text-neutral-200 font-semibold text-xs border border-neutral-700"
+                className="voxel-btn-secondary w-full min-h-[44px] px-4 py-2.5 rounded-[2px] font-bold text-xs"
               >
                 Back to Menu
               </button>
