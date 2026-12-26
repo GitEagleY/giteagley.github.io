@@ -34,6 +34,7 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
         <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <button
+              type="button"
               onClick={onBack}
               aria-label="Back to main menu"
               className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-700/60 hover:border-emerald-500/50 active:scale-95 transition-all text-xs sm:text-sm font-semibold text-neutral-100 shrink-0"
@@ -60,7 +61,14 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
 
           {/* Progress Bar */}
           <div className="w-full flex items-center gap-3">
-            <div className="flex-1 h-1.5 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
+            <div
+              className="flex-1 h-1.5 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800"
+              role="progressbar"
+              aria-label="Overall star progress"
+              aria-valuenow={progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
               <div
                 className="h-full bg-gradient-to-r from-emerald-500 to-green-400 transition-all duration-500 rounded-full"
                 style={{ width: `${progressPct}%` }}
@@ -75,21 +83,21 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
 
       {/* Scrollable Level Cards Grid */}
       <main className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-8">
-        <div className="w-full max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <ul className="w-full max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 list-none p-0 m-0">
           {LEVELS.map((level) => {
             const isUnlocked = unlockedLevels.includes(level.id);
             const stars = (levelStars[level.id] ?? 0) as 0 | 1 | 2 | 3;
             const totalRemovables = level.blocks.filter((b) => b.type === 'removable').length;
 
             return (
+              <li key={level.id} className="flex">
               <button
-                key={level.id}
                 type="button"
                 disabled={!isUnlocked}
                 onClick={() => isUnlocked && onSelectLevel(level.id)}
                 aria-label={isUnlocked ? `Play Level ${level.id}: ${level.name}` : `Level ${level.id} is locked`}
                 className={[
-                  'relative rounded-2xl p-5 text-left transition-all duration-200 border flex flex-col justify-between gap-4 min-h-[188px]',
+                  'w-full relative rounded-2xl p-5 text-left transition-all duration-200 border flex flex-col justify-between gap-4 min-h-[188px]',
                   isUnlocked
                     ? 'glass-panel-glow border-emerald-500/30 hover:border-emerald-400/70 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer group'
                     : 'bg-neutral-900/55 border-neutral-800/60 opacity-55 cursor-not-allowed',
@@ -154,9 +162,10 @@ export function LevelSelect({ onSelectLevel, onBack }: LevelSelectProps) {
                   )}
                 </div>
               </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </main>
     </div>
   );

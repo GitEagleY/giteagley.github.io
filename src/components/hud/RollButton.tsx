@@ -15,6 +15,7 @@ export function RollButton() {
 
   return (
     <button
+      type="button"
       onClick={handleRoll}
       aria-label="Launch the ball"
       className="

@@ -23,6 +23,11 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
   const stars = calculateStars(level, elapsedTime, removedCount);
   const nextLevelId = getNextLevelId(level.id);
   const savedRef = useRef(false);
+  const primaryBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    primaryBtnRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (savedRef.current) return;
@@ -35,7 +40,12 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
   const underRemovals = removedCount <= level.optimalRemovals;
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto">
+    <div
+      className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="win-title"
+    >
       <div className="glass-panel-glow border-emerald-500/40 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl relative my-auto animate-modal">
         <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-28 h-28 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
 
@@ -46,7 +56,7 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
         <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800/50">
           Level {level.id} Cleared
         </span>
-        <h2 className="text-2xl font-black text-white tracking-tight mt-1 mb-3">
+        <h2 id="win-title" className="text-2xl font-black text-white tracking-tight mt-1 mb-3">
           {stars === 3 ? 'Flawless!' : stars === 2 ? 'Great Job!' : 'Completed!'}
         </h2>
 
@@ -79,6 +89,8 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
         <div className="flex flex-col gap-2.5">
           {nextLevelId !== null ? (
             <button
+              ref={primaryBtnRef}
+              type="button"
               onClick={onNextLevel}
               className="w-full min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-neutral-950 font-black text-base tracking-wide shadow-lg shadow-emerald-950/50 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-b-4 border-emerald-700"
             >
@@ -87,6 +99,8 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
             </button>
           ) : (
             <button
+              ref={primaryBtnRef}
+              type="button"
               onClick={onMenu}
               className="w-full min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-neutral-950 font-black text-base tracking-wide shadow-lg shadow-emerald-950/50 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-b-4 border-emerald-700"
             >
@@ -96,6 +110,7 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
 
           <div className="grid grid-cols-2 gap-2">
             <button
+              type="button"
               onClick={onRetry}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 hover:text-white font-semibold text-xs border border-neutral-700/60 active:scale-95 transition-all flex items-center justify-center gap-1.5"
             >
@@ -103,6 +118,7 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
               <span>Retry</span>
             </button>
             <button
+              type="button"
               onClick={onMenu}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 hover:text-white font-semibold text-xs border border-neutral-700/60 active:scale-95 transition-all flex items-center justify-center gap-1.5"
             >

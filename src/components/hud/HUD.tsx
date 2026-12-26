@@ -63,16 +63,21 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
               {level.theme}
             </span>
           </div>
-          <h2 className="text-xs sm:text-sm font-extrabold text-white tracking-tight truncate mt-0.5 max-w-[155px] sm:max-w-[220px]">
+          <h1 className="text-xs sm:text-sm font-extrabold text-white tracking-tight truncate mt-0.5 max-w-[155px] sm:max-w-[220px]">
             {level.name}
-          </h2>
+          </h1>
         </div>
 
         {/* Center Status Pill: Timer + Limit (rolling) or Removals Counter (planning) */}
         <div className="flex flex-col items-center mx-auto sm:mx-0 order-3 sm:order-2 w-full sm:w-auto justify-center">
           {isRolling ? (
             <div className="glass-panel-glow rounded-2xl px-5 py-2 flex items-center sm:flex-col gap-3 sm:gap-1 shadow-xl border border-emerald-500/30">
-              <div className="flex items-baseline gap-1 font-mono leading-none tabular-nums">
+              <div
+                className="flex items-baseline gap-1 font-mono leading-none tabular-nums"
+                role="timer"
+                aria-live="off"
+                aria-label={`Elapsed time ${elapsedTime.toFixed(1)} seconds of ${level.timeLimit}`}
+              >
                 <span className={`text-xl sm:text-2xl font-black ${timerColor}`}>
                   {elapsedTime.toFixed(1)}
                 </span>
@@ -81,7 +86,10 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
               <StarDisplay stars={stars} size="sm" />
             </div>
           ) : (
-            <div className="glass-panel-glow rounded-2xl px-3.5 py-2 text-xs font-medium shadow-md border border-emerald-500/25 flex items-center gap-2.5">
+            <div
+              className="glass-panel-glow rounded-2xl px-3.5 py-2 text-xs font-medium shadow-md border border-emerald-500/25 flex items-center gap-2.5"
+              aria-live="polite"
+            >
               <span className="text-neutral-300">
                 Cleared:{' '}
                 <strong className={overOptimal ? 'text-amber-400 font-bold' : 'text-white font-bold'}>
@@ -101,7 +109,9 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
         {/* Top-Right: Audio Mute Toggle */}
         <div className="flex items-center gap-1.5 order-2 sm:order-3">
           <button
+            type="button"
             onClick={toggleMute}
+            aria-pressed={muted}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
             className="glass-panel min-w-[44px] min-h-[44px] px-3 rounded-xl flex items-center justify-center gap-1.5 hover:border-emerald-400/50 active:scale-95 transition-all text-xs font-semibold text-neutral-200"
           >
@@ -122,7 +132,11 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
       <footer className="w-full max-w-5xl mx-auto flex flex-col gap-2.5 pointer-events-auto">
         {phase === 'PLAYING' && (
           <div className="flex flex-col items-center gap-1">
-            <div className="glass-panel-glow rounded-2xl p-1.5 border border-emerald-500/25 flex items-center gap-1 sm:gap-1.5 shadow-xl max-w-full overflow-x-auto">
+            <div
+              className="glass-panel-glow rounded-2xl p-1.5 border border-emerald-500/25 flex items-center gap-1 sm:gap-1.5 shadow-xl max-w-full overflow-x-auto"
+              role="group"
+              aria-label="Ball launch speed"
+            >
               <span className="text-[10px] font-mono uppercase text-neutral-300 tracking-wider px-2 shrink-0 font-semibold">
                 Speed
               </span>
@@ -132,6 +146,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
                 return (
                   <button
                     key={preset.label}
+                    type="button"
                     onClick={() => setBallSpeed(preset.value)}
                     aria-pressed={active}
                     className={[
@@ -159,6 +174,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
         {/* Action Buttons Row */}
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           <button
+            type="button"
             onClick={onMenu}
             aria-label="Go to level select"
             className="glass-panel-glow min-h-[48px] sm:min-h-[52px] px-3.5 sm:px-5 py-2.5 rounded-2xl text-neutral-100 hover:text-white hover:border-emerald-400/60 active:scale-95 transition-all flex items-center gap-2 text-xs sm:text-sm font-bold shrink-0"
@@ -172,6 +188,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
           </div>
 
           <button
+            type="button"
             onClick={onReset}
             aria-label="Restart current level"
             className="glass-panel-glow min-h-[48px] sm:min-h-[52px] px-3.5 sm:px-5 py-2.5 rounded-2xl text-neutral-100 hover:text-white hover:border-emerald-400/60 active:scale-95 transition-all flex items-center gap-2 text-xs sm:text-sm font-bold shrink-0"
