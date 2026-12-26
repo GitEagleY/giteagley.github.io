@@ -43,26 +43,26 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
       return (
         <div
           role="alert"
-          className="absolute inset-0 flex items-center justify-center bg-[#111312] p-4 z-50"
+          className="absolute inset-0 flex items-center justify-center bg-[#0b0718] p-4 z-50"
         >
-          <div className="voxel-panel border-[#ef4444] rounded-[2px] p-6 max-w-sm w-full text-center space-y-4">
-            <h2 className="text-lg font-black text-white">3D Renderer Error</h2>
+          <div className="pixel-box-red p-6 max-w-sm w-full text-center space-y-4">
+            <h2 className="font-pixel text-xs text-[#ef4444]">3D Renderer Error</h2>
             <p className="text-xs text-neutral-300 leading-relaxed">
               The 3D view encountered an unexpected error and needs to re-initialize.
             </p>
             {this.state.message && (
-              <p className="text-[11px] font-mono text-red-300 bg-[#111312] border border-[#7f1d1d] rounded-[2px] px-2.5 py-1.5 break-words">
+              <p className="text-[11px] font-mono text-red-300 bg-[#0b0718] border-2 border-[#7f1d1d] px-2.5 py-1.5 break-words">
                 {this.state.message}
               </p>
             )}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   this.setState({ hasError: false, message: '' });
                   this.props.onRetry();
                 }}
-                className="voxel-btn-primary w-full min-h-[44px] px-4 py-2.5 rounded-[2px] font-bold text-sm"
+                className="pixel-btn-green w-full min-h-[44px] px-4 py-2.5 font-pixel text-[10px]"
               >
                 Retry 3D View
               </button>
@@ -72,7 +72,7 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
                   this.setState({ hasError: false, message: '' });
                   this.props.onBackToMenu();
                 }}
-                className="voxel-btn-secondary w-full min-h-[44px] px-4 py-2.5 rounded-[2px] font-bold text-xs"
+                className="pixel-btn w-full min-h-[44px] px-4 py-2.5 font-pixel text-[10px]"
               >
                 Back to Menu
               </button>

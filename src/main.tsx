@@ -34,17 +34,17 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
       return (
         <div
           role="alert"
-          className="w-screen h-dvh flex items-center justify-center bg-[#111312] text-white p-4"
+          className="w-screen h-dvh flex items-center justify-center bg-[#0b0718] text-white p-4"
         >
-          <div className="voxel-panel border-[#ef4444] rounded-[2px] max-w-sm w-full text-center space-y-4 p-6">
-            <h1 className="text-lg font-black">Something went wrong</h1>
+          <div className="pixel-box-red max-w-sm w-full text-center space-y-4 p-6">
+            <h1 className="font-pixel text-xs text-[#ef4444]">Something went wrong</h1>
             <p className="text-xs text-neutral-300">
               Please reload the page to restart Voxel Rolling.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="voxel-btn-primary w-full min-h-[44px] rounded-[2px] font-bold text-sm"
+              className="pixel-btn-green w-full min-h-[44px] font-pixel text-[10px]"
             >
               Reload
             </button>

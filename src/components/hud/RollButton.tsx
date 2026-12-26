@@ -18,9 +18,9 @@ export function RollButton() {
       type="button"
       onClick={handleRoll}
       aria-label="Launch the ball"
-      className="voxel-btn-primary min-h-[48px] sm:min-h-[54px] min-w-[128px] sm:min-w-[176px] px-6 sm:px-8 py-2.5 sm:py-3 rounded-[2px] font-black text-base sm:text-lg tracking-wider select-none flex items-center justify-center gap-2"
+      className="pixel-btn-green min-h-[48px] sm:min-h-[54px] min-w-[124px] sm:min-w-[180px] px-5 sm:px-7 py-2.5 sm:py-3 font-pixel text-xs sm:text-sm tracking-wider select-none flex items-center justify-center gap-2.5"
     >
-      <PlayIcon className="w-5 h-5 fill-current shrink-0" />
+      <PlayIcon className="w-4 h-4 fill-current shrink-0" />
       <span>ROLL!</span>
     </button>
   );
