@@ -1,52 +1,99 @@
 import { create } from 'zustand';
 import { BALL_LAUNCH_SPEED } from '../utils/constants';
+import { logger } from '../utils/logger';
 
 export type GamePhase = 'MENU' | 'LEVEL_SELECT' | 'PLAYING' | 'ROLLING' | 'WIN' | 'FAIL';
+export type FailReason = 'fell' | 'stuck' | 'timeout';
 
 interface GameState {
   phase: GamePhase;
   currentLevelId: number;
   removedBlockIds: Set<string>;
   elapsedTime: number;
-  ballReady: boolean;
   ballSpeed: number;
-  setPhase: (phase: GamePhase) => void;
+  failReason: FailReason | null;
   setCurrentLevel: (id: number) => void;
+  startRoll: () => void;
+  finishRun: (outcome: 'WIN' | FailReason, finalTime: number) => boolean;
   removeBlock: (id: string) => void;
   resetLevel: () => void;
+  leaveGame: (target: 'MENU' | 'LEVEL_SELECT') => void;
   setElapsedTime: (t: number) => void;
-  setBallReady: (ready: boolean) => void;
   setBallSpeed: (speed: number) => void;
 }
 
-export const useGameStore = create<GameState>()((set) => ({
+export const useGameStore = create<GameState>()((set, get) => ({
   phase: 'MENU',
   currentLevelId: 1,
   removedBlockIds: new Set(),
   elapsedTime: 0,
-  ballReady: false,
   ballSpeed: BALL_LAUNCH_SPEED,
-  setPhase: (phase) => set({ phase }),
-  setCurrentLevel: (id) =>
+  failReason: null,
+
+  setCurrentLevel: (id) => {
+    logger.debug('phase -> PLAYING (level', id, ')');
     set({
       currentLevelId: id,
       phase: 'PLAYING',
       removedBlockIds: new Set(),
       elapsedTime: 0,
-      ballReady: false,
-    }),
-  removeBlock: (id) =>
-    set((state) => ({
-      removedBlockIds: new Set([...state.removedBlockIds, id]),
-    })),
-  resetLevel: () =>
-    set(() => ({
+      failReason: null,
+    });
+  },
+
+  startRoll: () => {
+    if (get().phase !== 'PLAYING') {
+      logger.debug('startRoll ignored in phase', get().phase);
+      return;
+    }
+    logger.debug('phase PLAYING -> ROLLING');
+    set({ phase: 'ROLLING', elapsedTime: 0, failReason: null });
+  },
+
+  finishRun: (outcome, finalTime) => {
+    if (get().phase !== 'ROLLING') {
+      logger.debug('finishRun ignored in phase', get().phase, outcome);
+      return false;
+    }
+    if (outcome === 'WIN') {
+      logger.debug('phase ROLLING -> WIN', { finalTime });
+      set({ phase: 'WIN', elapsedTime: finalTime, failReason: null });
+    } else {
+      logger.debug('phase ROLLING -> FAIL', { outcome, finalTime });
+      set({ phase: 'FAIL', elapsedTime: finalTime, failReason: outcome });
+    }
+    return true;
+  },
+
+  removeBlock: (id) => {
+    const state = get();
+    if (state.phase !== 'PLAYING') return;
+    if (state.removedBlockIds.has(id)) return;
+    const next = new Set(state.removedBlockIds);
+    next.add(id);
+    set({ removedBlockIds: next });
+  },
+
+  resetLevel: () => {
+    logger.debug('resetLevel -> PLAYING');
+    set({
       removedBlockIds: new Set(),
       elapsedTime: 0,
       phase: 'PLAYING',
-      ballReady: false,
-    })),
+      failReason: null,
+    });
+  },
+
+  leaveGame: (target) => {
+    logger.debug('leaveGame ->', target);
+    set({
+      phase: target,
+      removedBlockIds: new Set(),
+      elapsedTime: 0,
+      failReason: null,
+    });
+  },
+
   setElapsedTime: (t) => set({ elapsedTime: t }),
-  setBallReady: (ready) => set({ ballReady: ready }),
   setBallSpeed: (speed) => set({ ballSpeed: speed }),
 }));
