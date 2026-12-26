@@ -1,6 +1,6 @@
 # Voxel Rolling
 
-[![Deploy to GitHub Pages](https://github.com/YOUR_GITHUB_USERNAME/voxel-rolling/actions/workflows/deploy.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/voxel-rolling/actions/workflows/deploy.yml)
+[![Deploy to GitHub Pages](https://github.com/GitEagleY/GitEagleY.github.io/actions/workflows/deploy.yml/badge.svg)](https://github.com/GitEagleY/GitEagleY.github.io/actions/workflows/deploy.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue?logo=typescript)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?logo=react)](https://react.dev)
 [![Three.js](https://img.shields.io/badge/Three.js-r186-black?logo=three.js)](https://threejs.org)
@@ -10,7 +10,7 @@
 
 A 3D isometric voxel puzzle game where you guide a shiny metallic ball from start to finish by removing obstacle blocks and testing your trajectory with real physics. Playable on both desktop (mouse) and mobile (touch).
 
-[Play now on GitHub Pages](https://YOUR_GITHUB_USERNAME.github.io/)
+[Play now on GitHub Pages](https://giteagley.github.io/)
 
 ---
 
@@ -152,7 +152,7 @@ npm run preview
 
 | Name | Role | GitHub |
 |---|---|---|
-| Contributor | Developer | [@YOUR_GITHUB_USERNAME](https://github.com/YOUR_GITHUB_USERNAME) |
+| Contributor | Developer | [@GitEagleY](https://github.com/GitEagleY) |
 
 ---
 

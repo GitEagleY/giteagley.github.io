@@ -5,28 +5,31 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
-# Allow one concurrent deployment
+# Allow one concurrent deployment without cancelling an in-progress deploy
 concurrency:
   group: 'pages'
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
-  # Quality gate: runs on all pushes and pull requests
+  # Quality gate and production build: runs on all pushes, PRs, and manual dispatches
   quality-and-tests:
-    name: Code Quality, Types & Tests
+    name: Code Quality, Types, Tests & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -41,39 +44,29 @@ jobs:
       - name: Run Vitest Automated Test Suite
         run: npm test -- --run
 
-      - name: Verify Production Build
+      - name: Setup GitHub Pages
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/configure-pages@v5
+
+      - name: Build for Production
         run: npm run build
 
-      - name: Archive production artifacts
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: actions/upload-artifact@v4
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: dist-artifacts
           path: dist
-          retention-days: 1
 
-  # Deployment job: only runs on push to main after quality gate passes
+  # Deployment job: only runs on push to main or manual dispatch after quality gate passes
   deploy:
     name: Deploy to GitHub Pages
     needs: [quality-and-tests]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download built artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: dist-artifacts
-          path: ./dist
-
-      - name: Add .nojekyll marker
-        run: touch ./dist/.nojekyll
-
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
-          keep_files: false
+        id: deployment
+        uses: actions/deploy-pages@v4

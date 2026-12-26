@@ -1,6 +1,6 @@
 import { useProgressStore } from '../../store/progressStore';
 import { useAudioStore } from '../../store/audioStore';
-import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon, SparklesIcon } from './Icons';
+import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon } from './Icons';
 
 interface MainMenuProps {
   onPlay: () => void;

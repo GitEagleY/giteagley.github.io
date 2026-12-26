@@ -13,20 +13,17 @@ export default defineConfig({
     sourcemap: false,
     // Raise chunk-size warning threshold (three.js chunks are legitimately large)
     chunkSizeWarningLimit: 2000,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          // Split large 3D/physics libraries into separate cacheable chunks
-          if (id.includes('node_modules/three')) return 'three';
-          if (
-            id.includes('node_modules/@react-three/fiber') ||
-            id.includes('node_modules/@react-three/drei')
-          ) return 'r3f';
-          if (id.includes('node_modules/@react-three/rapier')) return 'rapier';
-          if (id.includes('node_modules/@react-three/postprocessing')) return 'postprocessing';
-          // Keep React in its own chunk for long-term caching
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react';
-          // Zustand is tiny — keep it with the app
+        codeSplitting: {
+          groups: [
+            // Split large 3D/physics libraries into separate cacheable chunks
+            { name: 'three', test: /node_modules[\\/]three/ },
+            { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](fiber|drei)/ },
+            { name: 'rapier', test: /node_modules[\\/]@react-three[\\/]rapier/ },
+            // Keep React in its own chunk for long-term caching
+            { name: 'react', test: /node_modules[\\/]react(-dom)?[\\/]/ },
+          ],
         },
       },
     },

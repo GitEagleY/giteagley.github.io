@@ -1,0 +1,25 @@
+{
+  "name": "Voxel Rolling — 3D Physics Puzzle Game",
+  "short_name": "Voxel Rolling",
+  "description": "A 3D isometric physics voxel puzzle game. Clear pathways by removing obstacle blocks and guide your metallic ball to the goal.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050807",
+  "theme_color": "#050807",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/og-image.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
