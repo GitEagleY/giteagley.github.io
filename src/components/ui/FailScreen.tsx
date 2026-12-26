@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { AlertCircleIcon, RetryIcon, MenuIcon } from './Icons';
 import type { FailReason } from '../../store/gameStore';
 
@@ -28,14 +29,14 @@ const REASON_COPY: Record<FailReason, { badge: string; title: string; body: stri
 
 export function FailScreen({ reason, onRetry, onMenu }: FailScreenProps) {
   const copy = REASON_COPY[reason ?? 'fell'];
+  const dialogRef = useRef<HTMLDivElement>(null);
   const retryBtnRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    retryBtnRef.current?.focus();
-  }, []);
+  useFocusTrap({ containerRef: dialogRef, initialFocusRef: retryBtnRef, onEscape: onMenu });
 
   return (
     <div
+      ref={dialogRef}
       className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto"
       role="dialog"
       aria-modal="true"

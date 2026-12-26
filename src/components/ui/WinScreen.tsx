@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useProgressStore } from '../../store/progressStore';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { StarDisplay } from '../hud/StarDisplay';
 import { calculateStars } from '../../hooks/useStarRating';
 import { getNextLevelId } from '../../levels';
@@ -23,11 +24,10 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
   const stars = calculateStars(level, elapsedTime, removedCount);
   const nextLevelId = getNextLevelId(level.id);
   const savedRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const primaryBtnRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    primaryBtnRef.current?.focus();
-  }, []);
+  useFocusTrap({ containerRef: dialogRef, initialFocusRef: primaryBtnRef, onEscape: onMenu });
 
   useEffect(() => {
     if (savedRef.current) return;
@@ -41,6 +41,7 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
 
   return (
     <div
+      ref={dialogRef}
       className="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-xl z-50 pointer-events-auto p-4 select-none overflow-y-auto"
       role="dialog"
       aria-modal="true"
@@ -66,21 +67,21 @@ export function WinScreen({ level, onNextLevel, onRetry, onMenu }: WinScreenProp
 
         <div className="grid grid-cols-2 gap-3 mb-6">
           <div className="bg-neutral-900/80 rounded-2xl p-3 border border-neutral-800 flex flex-col items-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 mb-1">Time</span>
+            <span className="text-[11px] font-mono uppercase text-neutral-400 mb-1">Time</span>
             <div className={`font-mono text-xl font-black ${underTime ? 'text-emerald-400' : 'text-neutral-200'}`}>
               {elapsedTime.toFixed(1)}s
             </div>
-            <div className="text-[10px] text-neutral-400 mt-0.5 flex items-center gap-1">
+            <div className="text-[11px] text-neutral-400 mt-0.5 flex items-center gap-1">
               Par: {level.parTime}s {underTime && <CheckIcon className="w-3 h-3 text-emerald-400" />}
             </div>
           </div>
 
           <div className="bg-neutral-900/80 rounded-2xl p-3 border border-neutral-800 flex flex-col items-center">
-            <span className="text-[10px] font-mono uppercase text-neutral-400 mb-1">Removed</span>
+            <span className="text-[11px] font-mono uppercase text-neutral-400 mb-1">Removed</span>
             <div className={`font-mono text-xl font-black ${underRemovals ? 'text-emerald-400' : 'text-neutral-200'}`}>
               {removedCount}
             </div>
-            <div className="text-[10px] text-neutral-400 mt-0.5 flex items-center gap-1">
+            <div className="text-[11px] text-neutral-400 mt-0.5 flex items-center gap-1">
               Opt: {level.optimalRemovals} {underRemovals && <CheckIcon className="w-3 h-3 text-emerald-400" />}
             </div>
           </div>
