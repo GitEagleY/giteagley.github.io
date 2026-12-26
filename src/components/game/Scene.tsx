@@ -63,6 +63,8 @@ export function Scene({ level, active }: SceneProps) {
   return (
     <div className="relative w-full h-full">
       <Canvas
+        role="img"
+        aria-label={`3D puzzle viewport for Level ${level.id}: ${level.name}`}
         shadows
         frameloop={active ? 'always' : 'never'}
         camera={{ fov: 42, near: 0.1, far: 200, position: [cx + 14, 15, cz + 14] }}
@@ -129,7 +131,11 @@ export function Scene({ level, active }: SceneProps) {
       </Canvas>
 
       {contextLost && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#050807]/90 z-40 p-4">
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="absolute inset-0 flex items-center justify-center bg-[#050807]/90 z-40 p-4"
+        >
           <div className="glass-panel-glow rounded-2xl p-5 max-w-xs w-full text-center space-y-2 border border-amber-500/30">
             <h2 className="text-base font-black text-white">3D Graphics Paused</h2>
             <p className="text-xs text-neutral-300">

@@ -36,7 +36,10 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
   render() {
     if (this.state.hasError) {
       return (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#050807] p-4 z-50">
+        <div
+          role="alert"
+          className="absolute inset-0 flex items-center justify-center bg-[#050807] p-4 z-50"
+        >
           <div className="glass-panel-glow rounded-3xl p-6 max-w-sm w-full text-center space-y-4 border border-emerald-500/30">
             <h2 className="text-lg font-black text-white">3D Renderer Error</h2>
             <p className="text-xs text-neutral-300 leading-relaxed">
@@ -49,6 +52,7 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
             )}
             <div className="flex flex-col gap-2">
               <button
+                type="button"
                 onClick={() => {
                   this.setState({ hasError: false, message: '' });
                   this.props.onRetry();
@@ -58,6 +62,7 @@ class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
                 Retry 3D View
               </button>
               <button
+                type="button"
                 onClick={() => {
                   this.setState({ hasError: false, message: '' });
                   this.props.onBackToMenu();
@@ -131,7 +136,9 @@ function App() {
     <div className="w-screen h-dvh relative overflow-hidden bg-[#050807] select-none text-white font-sans">
       {/* Persistent Single-WebGL-Context Layer (paused when menus are open) */}
       {canvasActivated && (
-        <div
+        <main
+          aria-hidden={!isGameActive}
+          inert={!isGameActive}
           className={`absolute inset-0 transition-opacity duration-200 ${
             isGameActive ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none -z-10'
           }`}
@@ -166,7 +173,7 @@ function App() {
               onMenu={goToLevelSelect}
             />
           )}
-        </div>
+        </main>
       )}
 
       {screen === 'MENU' && (
