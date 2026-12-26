@@ -52,6 +52,67 @@ export interface BallMaterial {
   angularDamping: number;
 }
 
+export interface BallAppearance {
+  color: string;
+  emissive: string;
+  emissiveIntensity: number;
+  metalness: number;
+  roughness: number;
+  /** Contrasting text color when `color` is used as a HUD button background. */
+  textColor: string;
+  /** Darker border/edge color matching the preset. */
+  borderColor: string;
+}
+
+/**
+ * Distinct ball color for every speed preset — none overlaps with golden
+ * removable blocks (#FFD700) or green angled deflectors (#4ade80).
+ */
+export function getBallAppearance(speed: number): BallAppearance {
+  if (isChaosSpeed(speed)) {
+    return {
+      color: '#e879f9',
+      emissive: '#c026d3',
+      emissiveIntensity: 0.28,
+      metalness: 0.65,
+      roughness: 0.18,
+      textColor: '#1a0621',
+      borderColor: '#a21caf',
+    };
+  }
+  if (speed >= 9) {
+    return {
+      color: '#fb923c',
+      emissive: '#ea580c',
+      emissiveIntensity: 0.12,
+      metalness: 0.72,
+      roughness: 0.16,
+      textColor: '#1c0a02',
+      borderColor: '#c2410c',
+    };
+  }
+  if (speed <= 4.5) {
+    return {
+      color: '#60a5fa',
+      emissive: '#000000',
+      emissiveIntensity: 0,
+      metalness: 0.72,
+      roughness: 0.16,
+      textColor: '#06152a',
+      borderColor: '#2563eb',
+    };
+  }
+  return {
+    color: '#e4e4e7',
+    emissive: '#000000',
+    emissiveIntensity: 0,
+    metalness: 0.92,
+    roughness: 0.08,
+    textColor: '#0a0c0b',
+    borderColor: '#a1a1aa',
+  };
+}
+
 export function getBallMaterial(speed: number): BallMaterial {
   const chaos = isChaosSpeed(speed);
   return {

@@ -7,6 +7,7 @@ import {
   RunTracker,
   computeChaosRicochet,
   computeLaunchVelocity,
+  getBallAppearance,
   getBallMaterial,
   isChaosSpeed,
 } from '../../physics/physicsConfig';
@@ -39,6 +40,7 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
 
   const chaos = isChaosSpeed(ballSpeed);
   const material = getBallMaterial(ballSpeed);
+  const appearance = getBallAppearance(ballSpeed);
 
   // Chaotic ricochet behavior on maximum speed
   const handleCollision = useCallback(() => {
@@ -121,11 +123,11 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
       <mesh castShadow>
         <sphereGeometry args={[BALL_RADIUS, 24, 24]} />
         <meshStandardMaterial
-          color={chaos ? '#FDE047' : '#E4E4E7'}
-          emissive={chaos ? '#F59E0B' : '#000000'}
-          emissiveIntensity={chaos ? 0.35 : 0}
-          metalness={0.94}
-          roughness={0.06}
+          color={appearance.color}
+          emissive={appearance.emissive}
+          emissiveIntensity={appearance.emissiveIntensity}
+          metalness={appearance.metalness}
+          roughness={appearance.roughness}
           envMapIntensity={1.3}
         />
       </mesh>
