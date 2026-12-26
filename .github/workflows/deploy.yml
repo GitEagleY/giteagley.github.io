@@ -35,11 +35,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Cache TypeScript build info
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.tmp
+          key: tsbuildinfo-${{ runner.os }}-${{ hashFiles('tsconfig*.json', 'package-lock.json') }}
+          restore-keys: |
+            tsbuildinfo-${{ runner.os }}-
+
       - name: Run Linter (oxlint)
         run: npm run lint
 
       - name: Run TypeScript Typecheck
-        run: npx tsc -b --noEmit
+        run: |
+          npm run typecheck
+          npm run typecheck:tests
 
       - name: Run Vitest Automated Test Suite
         run: npm test -- --run
@@ -49,7 +59,7 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Build for Production
-        run: npm run build
+        run: npm run build:only
 
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
