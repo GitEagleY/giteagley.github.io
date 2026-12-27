@@ -470,3 +470,91 @@ export const PushableBlock = memo(function PushableBlock({
     </RigidBody>
   );
 });
+
+/** Directional spring/booster jump pad that launches the sphere across chasms. */
+export const BoosterPadBlock = memo(function BoosterPadBlock({
+  block,
+}: {
+  block: BlockDefinition;
+}) {
+  const tex = useMemo(() => getVoxelTexture('booster', '#22c55e', 'meadow'), []);
+  const dir = block.boostDirection ?? [0, 0, 1];
+  const rotY = Math.atan2(dir[0], dir[2]);
+  const glowRef = useRef<THREE.Mesh>(null);
+  const elapsedRef = useRef(0);
+
+  useFrame((_, delta) => {
+    elapsedRef.current += delta;
+    if (!glowRef.current) return;
+    const mat = glowRef.current.material as THREE.MeshStandardMaterial;
+    mat.emissiveIntensity = 0.4 + Math.sin(elapsedRef.current * 5) * 0.25;
+  });
+
+  return (
+    <group position={block.position} rotation={[0, rotY, 0]}>
+      <mesh ref={glowRef} position={[0, -0.02, 0]} receiveShadow castShadow>
+        <boxGeometry args={[0.88, 0.14, 0.88]} />
+        <meshStandardMaterial
+          color={tex ? '#ffffff' : '#22c55e'}
+          map={tex ?? undefined}
+          emissive="#22c55e"
+          emissiveIntensity={0.45}
+          roughness={0.35}
+        />
+      </mesh>
+      {/* Raised spring rim */}
+      <mesh position={[0, 0.08, -0.32]} castShadow>
+        <boxGeometry args={[0.7, 0.1, 0.12]} />
+        <meshStandardMaterial color="#fbbf24" metalness={0.45} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+});
+
+/** Paired Mekorama-style glowing teleport pipe / warp portal ring. */
+export const PortalPadBlock = memo(function PortalPadBlock({
+  block,
+}: {
+  block: BlockDefinition;
+}) {
+  const color = block.portalColor ?? '#38bdf8';
+  const ringRef = useRef<THREE.Mesh>(null);
+  const elapsedRef = useRef(0);
+
+  useFrame((_, delta) => {
+    elapsedRef.current += delta;
+    if (!ringRef.current) return;
+    ringRef.current.rotation.z = elapsedRef.current * 2.2;
+  });
+
+  return (
+    <group position={block.position}>
+      {/* Stone/metal collar base */}
+      <mesh position={[0, -0.02, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[0.46, 0.5, 0.14, 12]} />
+        <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} />
+      </mesh>
+      {/* Glowing warp core */}
+      <mesh position={[0, 0.06, 0]}>
+        <cylinderGeometry args={[0.34, 0.34, 0.06, 12]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={1.1}
+          transparent
+          opacity={0.85}
+        />
+      </mesh>
+      {/* Slowly rotating floating halo ring */}
+      <mesh ref={ringRef} position={[0, 0.38, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.38, 0.055, 6, 14]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={1.2}
+          roughness={0.2}
+        />
+      </mesh>
+    </group>
+  );
+});

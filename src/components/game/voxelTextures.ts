@@ -8,7 +8,8 @@ export type VoxelTextureKind =
   | 'copperSlider'
   | 'pushable'
   | 'zapper'
-  | 'button';
+  | 'button'
+  | 'booster';
 
 export interface ThemePalette {
   /** Top cap of decorative plinths. */
@@ -352,6 +353,29 @@ function drawButtonPedestalTexture(ctx: CanvasRenderingContext2D, base: string):
   ctx.fillRect(6, 6, 4, 4);
 }
 
+/** Directional emerald/gold spring booster chevron pad. */
+function drawBoosterTexture(ctx: CanvasRenderingContext2D): void {
+  const size = 16;
+  ctx.fillStyle = '#064e3b';
+  ctx.fillRect(0, 0, size, size);
+
+  // Outer gold rim
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(0, 0, size, 1);
+  ctx.fillRect(0, size - 1, size, 1);
+  ctx.fillRect(0, 0, 1, size);
+  ctx.fillRect(size - 1, 0, 1, size);
+
+  // Two bright forward chevrons (+Z)
+  ctx.fillStyle = '#4ade80';
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(7 - i, 4 + i, 2, 1);
+    ctx.fillRect(7 + i, 4 + i, 2, 1);
+    ctx.fillRect(7 - i, 9 + i, 2, 1);
+    ctx.fillRect(7 + i, 9 + i, 2, 1);
+  }
+}
+
 /**
  * Generates (and caches) a crisp 16×16 procedural CanvasTexture for a voxel block.
  * Returns null in non-DOM environments (e.g. headless Node tests).
@@ -399,6 +423,9 @@ export function getVoxelTexture(
       break;
     case 'button':
       drawButtonPedestalTexture(ctx, baseColor);
+      break;
+    case 'booster':
+      drawBoosterTexture(ctx);
       break;
   }
 

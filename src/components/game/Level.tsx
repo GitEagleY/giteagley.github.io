@@ -2,9 +2,11 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { VoxelBlock } from './VoxelBlock';
 import {
+  BoosterPadBlock,
   CurvedBlock,
   KinematicMoverBlock,
   MotorRotorBlock,
+  PortalPadBlock,
   PressureButtonBlock,
   PushableBlock,
   SlidingGateBlock,
@@ -64,6 +66,10 @@ export function Level({ level }: LevelProps) {
         return <MotorRotorBlock key={block.id} block={block} moverTimeRef={moverTimeRef} />;
       case 'pushable':
         return <PushableBlock key={block.id} block={block} />;
+      case 'booster':
+        return <BoosterPadBlock key={block.id} block={block} />;
+      case 'portal':
+        return <PortalPadBlock key={block.id} block={block} />;
       default:
         return <VoxelBlock key={block.id} block={block} theme={level.theme} />;
     }

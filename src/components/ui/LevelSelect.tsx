@@ -84,7 +84,7 @@ export function LevelSelect({ onSelectLevel, onBack, onPrefetchGame }: LevelSele
             </div>
           </div>
 
-          {/* Segmented 8-bit star progress bar (1 block per star) */}
+          {/* Responsive segmented 8-bit level mastery bar (1 block per stage) */}
           <div className="w-full flex items-center gap-3">
             <div
               className="flex-1 flex gap-1 p-1 bg-[#0b0718] border-2 border-[#3b2f8a]"
@@ -94,14 +94,15 @@ export function LevelSelect({ onSelectLevel, onBack, onPrefetchGame }: LevelSele
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              {Array.from({ length: maxStars }, (_, i) => {
-                const filled = i < totalStars;
-                return (
-                  <span
-                    key={i}
-                    className={`flex-1 h-2.5 ${filled ? 'bg-[#22c55e]' : 'bg-[#1c153d]'}`}
-                  />
-                );
+              {LEVELS.map((lvl) => {
+                const lvlStars = (levelStars[lvl.id] ?? 0) as 0 | 1 | 2 | 3;
+                const color =
+                  lvlStars === 3
+                    ? 'bg-[#fbbf24]'
+                    : lvlStars > 0
+                      ? 'bg-[#22c55e]'
+                      : 'bg-[#1c153d]';
+                return <span key={lvl.id} className={`flex-1 h-2.5 ${color}`} />;
               })}
             </div>
             <span className="font-pixel text-[10px] text-[#22c55e] shrink-0">

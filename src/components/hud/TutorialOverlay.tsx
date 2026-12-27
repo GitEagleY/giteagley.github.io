@@ -112,6 +112,20 @@ function StepIcon({ kind }: { kind: StepDef['icon'] | MechanicTipIcon }) {
           <rect x="4" y="4" width="4" height="4" fill="#38bdf8" />
         </svg>
       );
+    case 'booster':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="1" y="9" width="10" height="2" fill="#fbbf24" />
+          <path d="M5 1h2v2h2v2H8v3H4V5H3V3h2z" fill="#4ade80" />
+        </svg>
+      );
+    case 'portal':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <path d="M3 1h6v1h1v2h1v4h-1v2H9v1H3v-1H2V8H1V4h1V2h1zm1 2v1H3v4h1v1h4V8h1V4H8V3z" fill="#38bdf8" />
+          <rect x="5" y="5" width="2" height="2" fill="#e0f2fe" />
+        </svg>
+      );
   }
 }
 

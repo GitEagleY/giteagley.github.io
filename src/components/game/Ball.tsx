@@ -8,6 +8,7 @@ import {
   checkMechanicTriggers,
   computeChaosRicochet,
   computeLaunchVelocity,
+  evaluateSpecialPads,
   getBallAppearance,
   getBallMaterial,
   isChaosSpeed,
@@ -40,6 +41,7 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
   const launchedRef = useRef(false);
   const trackerRef = useRef<RunTracker | null>(null);
   const lastHudSyncRef = useRef(0);
+  const padCooldownsRef = useRef<Map<string, number>>(new Map());
 
   const chaos = isChaosSpeed(ballSpeed);
   const material = getBallMaterial(ballSpeed);
@@ -65,6 +67,7 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
         launchedRef.current = false;
         trackerRef.current = null;
         lastHudSyncRef.current = 0;
+        padCooldownsRef.current.clear();
         rb.setTranslation(
           { x: startPosition[0], y: startPosition[1], z: startPosition[2] },
           true
@@ -110,7 +113,23 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
       return;
     }
 
-    const outcome = tracker.update(pos, rb.linvel(), dt);
+    const special = evaluateSpecialPads(
+      pos,
+      rb.linvel(),
+      blocks,
+      tracker.time,
+      padCooldownsRef.current
+    );
+    if (special.boost) {
+      rb.setLinvel(special.boost.linvel, true);
+      audioManager.playBooster(sfxVolume, muted);
+    } else if (special.portal) {
+      rb.setTranslation(special.portal.position, true);
+      rb.setLinvel(special.portal.linvel, true);
+      audioManager.playPortalWarp(sfxVolume, muted);
+    }
+
+    const outcome = tracker.update(rb.translation(), rb.linvel(), dt);
     if (outcome) {
       // Commit state transition before playing audio so an audio error can never block WIN/FAIL.
       const applied = finishRun(outcome, tracker.time);
