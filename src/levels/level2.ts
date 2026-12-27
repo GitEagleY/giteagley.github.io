@@ -8,7 +8,14 @@ const level2: LevelData = {
   optimalRemovals: 3,
   solution: ['removable-0', 'removable-1', 'removable-2'],
   timeLimit: 30,
-  description: 'Read the heights carefully — some deflectors are just floating illusions!',
+  description: 'Smooth curved corners bend your trajectory — watch out for floating illusions!',
+  mechanicTip: {
+    id: 'curve',
+    title: 'Smooth Curves',
+    body: 'Rounded corner blocks guide the sphere smoothly around 90° turns without losing speed.',
+    hint: 'Trace the curved track and press ROLL!',
+    icon: 'curve',
+  },
   ballStart: [0, 2.5, -4],
   finishPosition: [4, 0.5, 4],
   launchDirection: [0, 0, 1],
@@ -51,9 +58,11 @@ const level2: LevelData = {
     ...[2, 3].map(i => ({ id: `wall-ff-r-${i}`, position: [1, 1.0, i] as [number, number, number], type: 'static' as const, color: '#488248' })),
     { id: 'wall-ff-end', position: [0, 1.0, 4], type: 'static', color: '#488248' },
 
-    // True Deflectors
-    { id: 'bounce-1', position: [0, 1.0, 0.6], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
-    { id: 'bounce-2', position: [4.6, 1.0, 0], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+    // Smooth Curved 90° Turns (Mekorama curved corner channels)
+    // Turn 1: +Z (x=0) -> +X (z=0), arc in (-X, +Z) via rotY = -π/2
+    { id: 'curve-1', position: [0.78, 1.0, -0.78], rotation: [0, -Math.PI / 2, 0], type: 'static', shape: 'curve', curveRadius: 1.25, color: '#4ade80' },
+    // Turn 2: +X (z=0) -> +Z (x=4), arc in (+X, -Z) via rotY = +π/2
+    { id: 'curve-2', position: [3.22, 1.0, 0.78], rotation: [0, Math.PI / 2, 0], type: 'static', shape: 'curve', curveRadius: 1.25, color: '#4ade80' },
 
     // The Grand Illusion Deflector (Floating above Z=-2)
     { id: 'bounce-fake-floating', position: [0, 2.0, -2], rotation: [0, Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },

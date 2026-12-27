@@ -3,31 +3,13 @@ import type { LevelData } from './types';
 /**
  * Level 5 — "The Gauntlet" (volcanic theme)
  *
- * Design philosophy
- * ─────────────────
- * • ONE straight corridor, no turns, no bumpers — guaranteed solvable.
- * • 3 tiles wide (x = -1, 0, 1) with solid guardrails at x = ±2 so the
- *   ball can NEVER fall off sideways even on Chaos speed.
- * • Ball launches +Z from z = -6 to finish at z = 8.
- * • 5 golden gate blocks sit dead-centre (x = 0) across the path, flanked
- *   by solid gate pillars at x = ±1 so the ball MUST clear every gate.
- *   Side decoys at x = ±1 between gates and overhead arches look tempting
- *   but don't block.
- * • Volcanic columns flanking the corridor get progressively TALLER
- *   toward the finish, giving a strong visual sense of "ascending the volcano".
- * • On Chaos speed the ball slams off the guardrails creating wild
- *   lateral bounces — fun chaos, but it still can't escape the corridor.
- *
- * Top-down map (x→, z↓):
- *   x: -3  -2  -1   0   1   2   3
- *  z=-6  col wall  F   F   F  wall col
- *  z=-5  col wall  F  [R0] F  wall col
- *  ...
- *  z= 8  col wall  F  [R4] F  wall  col  ← finish [0, 0.5, 8]
- *  F = floor tile, R = removable gate, col = decorative column
+ * Introduces Electric Zappers ('zapper') as a genuine puzzle hazard:
+ * • A glowing golden 45° deflector sits in front of an ALWAYS-ON zapper on the center lane.
+ * • If you mistakenly remove that golden deflector, the sphere rolls straight into the zapper!
+ * • Leave it intact to detour onto the right volcanic lane, press the red floor button to power
+ *   down the finish-line zapper, and blast through the remaining gates to the goal.
  */
 
-// Helper: generate positions for one column stack
 const col = (x: number, z: number, maxY: number) =>
   Array.from({ length: maxY }, (_, yi) => ({
     id: `col-${x > 0 ? 'r' : 'l'}-${Math.abs(x)}-z${z}-y${yi + 1}`,
@@ -41,92 +23,117 @@ const level5: LevelData = {
   name: 'The Gauntlet',
   theme: 'volcanic',
   parTime: 10,
-  optimalRemovals: 5,
-  solution: ['removable-0', 'removable-1', 'removable-2', 'removable-3', 'removable-4'],
+  optimalRemovals: 4,
+  solution: ['removable-0', 'removable-1', 'removable-2', 'removable-3'],
   timeLimit: 40,
   description:
-    'Five golden gates guard the volcanic corridor. Chaos speed will bounce you off the walls — but you can\'t escape!',
-  ballStart: [0, 2.5, -6],
-  finishPosition: [0, 0.5, 8],
+    'Don\'t remove the golden deflector or you\'ll roll straight into a live zapper! Detour to press the red button.',
+  mechanicTip: {
+    id: 'zapper',
+    title: 'Electric Zappers',
+    body: 'Blue hazard pads zap the sphere on contact! Keep the angled golden block intact to detour around the live zapper and press the red button.',
+    hint: 'Avoid removing the angled golden block!',
+    icon: 'zapper',
+  },
+  ballStart: [0, 2.5, -5],
+  finishPosition: [2, 0.5, 5],
   launchDirection: [0, 0, 1],
 
   blocks: [
-    // ─────────────────────────────────────────────────────
-    // FLOOR  —  3 tiles wide (x = -1, 0, 1), z = -6 to 8
-    // ─────────────────────────────────────────────────────
-    ...Array.from({ length: 15 }, (_, zi) =>
-      [-1, 0, 1].map(x => ({
-        id: `floor-${x + 1}-z${zi - 6}`,
-        position: [x, 0, zi - 6] as [number, number, number],
-        type: 'floor' as const,
-        color: '#991b1b',
-      }))
-    ).flat(),
+    // Entry lane floor (x = 0, z = -5..1)
+    ...Array.from({ length: 7 }, (_, zi) => ({
+      id: `floor-c-z${zi - 5}`,
+      position: [0, 0, zi - 5] as [number, number, number],
+      type: 'floor' as const,
+      color: '#991b1b',
+    })),
 
-    // ─────────────────────────────────────────────────────
-    // GUARDRAIL WALLS  —  x = ±2, y = 1, z = -6 to 8
-    // Ball literally cannot leave the corridor sideways.
-    // ─────────────────────────────────────────────────────
-    ...Array.from({ length: 15 }, (_, zi) =>
-      [-2, 2].map(x => ({
-        id: `rail-${x > 0 ? 'r' : 'l'}-z${zi - 6}`,
-        position: [x, 1, zi - 6] as [number, number, number],
-        type: 'static' as const,
-        color: '#dc2626',
-      }))
-    ).flat(),
+    // Bridge floor connecting x = 0 to x = 2 at z = -2
+    { id: 'floor-bridge-1', position: [1, 0, -2], type: 'floor', color: '#7f1d1d' },
 
-    // Backstop wall (behind ball start, catches any freak backward bounce)
-    { id: 'wall-back-l', position: [-1, 1, -7], type: 'static' as const, color: '#dc2626' },
-    { id: 'wall-back-c', position: [ 0, 1, -7], type: 'static' as const, color: '#dc2626' },
-    { id: 'wall-back-r', position: [ 1, 1, -7], type: 'static' as const, color: '#dc2626' },
+    // Right gauntlet lane floor (x = 2, z = -2..5)
+    ...Array.from({ length: 8 }, (_, zi) => ({
+      id: `floor-r-z${zi - 2}`,
+      position: [2, 0, zi - 2] as [number, number, number],
+      type: 'floor' as const,
+      color: '#991b1b',
+    })),
 
-    // Finish backstop wall (stops ball from rolling past the flag)
-    { id: 'wall-end-l', position: [-1, 1, 9], type: 'static' as const, color: '#dc2626' },
-    { id: 'wall-end-c', position: [ 0, 1, 9], type: 'static' as const, color: '#dc2626' },
-    { id: 'wall-end-r', position: [ 1, 1, 9], type: 'static' as const, color: '#dc2626' },
+    // Left outer wall along entry lane (x = -1, z = -5..1)
+    ...Array.from({ length: 7 }, (_, zi) => ({
+      id: `wall-l-z${zi - 5}`,
+      position: [-1, 1, zi - 5] as [number, number, number],
+      type: 'static' as const,
+      color: '#dc2626',
+    })),
 
-    // ─────────────────────────────────────────────────────
-    // DECORATIVE VOLCANIC COLUMNS  (x = ±3)
-    // Height grows with z to sell the "ascending volcano" look.
-    // Columns are purely cosmetic — x = ±3 is outside the play area.
-    // ─────────────────────────────────────────────────────
-    ...col(-3, -5, 1), ...col(3, -5, 1),   // z = -5 : height 1
-    ...col(-3, -2, 2), ...col(3, -2, 2),   // z = -2 : height 2
-    ...col(-3,  1, 3), ...col(3,  1, 3),   // z =  1 : height 3
-    ...col(-3,  4, 4), ...col(3,  4, 4),   // z =  4 : height 4
-    ...col(-3,  7, 5), ...col(3,  7, 5),   // z =  7 : height 5 (tallest)
+    // Divider wall between entry lane & right lane (x = 1, open at z = -2)
+    ...[-5, -4, -3, -1, 0, 1, 2, 3, 4, 5].map((z) => ({
+      id: `wall-mid-z${z}`,
+      position: [1, 1, z] as [number, number, number],
+      type: 'static' as const,
+      color: '#dc2626',
+    })),
 
-    // Archway capstones that bridge over the corridor mid-stretch (visual only, y = 2)
-    { id: 'arch-l-z-2', position: [-2, 2, -2], type: 'static' as const, color: '#b91c1c' },
-    { id: 'arch-r-z-2', position: [ 2, 2, -2], type: 'static' as const, color: '#b91c1c' },
-    { id: 'arch-l-z3',  position: [-2, 2,  3], type: 'static' as const, color: '#b91c1c' },
-    { id: 'arch-r-z3',  position: [ 2, 2,  3], type: 'static' as const, color: '#b91c1c' },
+    // Right outer wall (x = 3, z = -2..5)
+    ...Array.from({ length: 8 }, (_, zi) => ({
+      id: `wall-r-z${zi - 2}`,
+      position: [3, 1, zi - 2] as [number, number, number],
+      type: 'static' as const,
+      color: '#b91c1c',
+    })),
 
-    // ─────────────────────────────────────────────────────
-    // ESSENTIAL GATE BLOCKS  (5 required removals)
-    // All dead-centre at x = 0, y = 1, flanked by static gate pillars
-    // at x = ±1 so the ball physically cannot bypass any gate.
-    // ─────────────────────────────────────────────────────
-    ...([-4, -2, 1, 4, 7] as const).flatMap((z, i) => [
-      { id: `gate-l-${i}`, position: [-1, 1, z] as [number, number, number], type: 'static' as const, color: '#b91c1c' },
-      { id: `removable-${i}`, position: [0, 1, z] as [number, number, number], type: 'removable' as const, color: '#FFD700' },
-      { id: `gate-r-${i}`, position: [1, 1, z] as [number, number, number], type: 'static' as const, color: '#b91c1c' },
-    ]),
+    // Caps & backstops
+    { id: 'wall-back-c', position: [0, 1, -6], type: 'static', color: '#dc2626' },
+    { id: 'wall-trap-end', position: [0, 1, 2], type: 'static', color: '#7f1d1d' },
+    { id: 'wall-detour-top', position: [2, 1, -3], type: 'static', color: '#b91c1c' },
+    { id: 'wall-end-r', position: [2, 1, 6], type: 'static', color: '#dc2626' },
 
-    // ─────────────────────────────────────────────────────
-    // DECOY BLOCKS  (6 optional — removing them does nothing)
-    // Placed at x = ±1 (side tiles) or y = 2 (overhead arches).
-    // ─────────────────────────────────────────────────────
-    // Side-tile decoys — look like they might block the ball but x ≠ 0
-    { id: 'decoy-side-0', position: [-1, 1, -3], type: 'removable' as const, color: '#FFD700' },
-    { id: 'decoy-side-1', position: [ 1, 1,  0], type: 'removable' as const, color: '#FFD700' },
-    { id: 'decoy-side-2', position: [-1, 1,  3], type: 'removable' as const, color: '#FFD700' },
-    { id: 'decoy-side-3', position: [ 1, 1,  6], type: 'removable' as const, color: '#FFD700' },
+    // Decorative volcanic columns flanking the gauntlet
+    ...col(-2, -4, 1),
+    ...col(-2, -1, 2),
+    ...col(4, 0, 2),
+    ...col(4, 3, 3),
+    ...col(4, 5, 4),
 
-    // Overhead arch decoys — y = 2, ball passes underneath
-    { id: 'decoy-arch-0', position: [0, 2, -2], type: 'removable' as const, color: '#FFD700' },
-    { id: 'decoy-arch-1', position: [0, 2,  3], type: 'removable' as const, color: '#FFD700' },
+    // === GOLDEN DEFLECTOR (DECOY — LEAVE INTACT!) ===
+    // Deflects +Z (x=0) -> +X (z=-2) onto the right lane.
+    // Removing it sends the ball straight into the ALWAYS-ON zapper at [0, 0.5, 0]!
+    {
+      id: 'decoy-deflector',
+      position: [-0.325, 1.0, -1.675],
+      rotation: [0, -Math.PI / 4, 0],
+      type: 'removable',
+      shape: 'bumper',
+      color: '#FFD700',
+    },
+
+    // Turn +X (z=-2) -> +Z (x=2)
+    {
+      id: 'bounce-detour-1',
+      position: [2.325, 1.0, -2.325],
+      rotation: [0, -Math.PI / 4, 0],
+      type: 'static',
+      shape: 'bumper',
+      color: '#4ade80',
+    },
+
+    // === ELECTRIC ZAPPERS & RED FLOOR BUTTON ===
+    // Always-on trap zapper on center lane — catches players who remove decoy-deflector!
+    { id: 'zapper-trap', position: [0, 0.5, 0], type: 'zapper' },
+    // Red button on the right lane powers down the finish-line zapper
+    { id: 'button-gauntlet', position: [2, 0.5, 0.5], type: 'button', buttonId: 'btn-gauntlet' },
+    { id: 'zapper-finish', position: [2, 0.5, 3.2], type: 'zapper', controlledBy: 'btn-gauntlet' },
+
+    // === ESSENTIAL GOLDEN GATES (4 required removals) ===
+    { id: 'removable-0', position: [0, 1, -3.5], type: 'removable', color: '#FFD700' },
+    { id: 'removable-1', position: [2, 1, -1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-2', position: [2, 1, 2], type: 'removable', color: '#FFD700' },
+    { id: 'removable-3', position: [2, 1, 4.2], type: 'removable', color: '#FFD700' },
+
+    // === OVERHEAD ARCH DECOYS ===
+    { id: 'decoy-arch-0', position: [0, 2, -3.5], type: 'removable', color: '#FFD700' },
+    { id: 'decoy-arch-1', position: [2, 2, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 

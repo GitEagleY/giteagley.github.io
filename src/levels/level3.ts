@@ -8,15 +8,22 @@ const level3: LevelData = {
   optimalRemovals: 1,
   solution: ['removable-0'],
   timeLimit: 35,
-  description: 'A solid roof hides the deflector inside the intersection. Rotate the camera to look inside!',
+  description: 'A solid roof hides the deflector inside — and a wooden crate sits on the exit lane!',
+  mechanicTip: {
+    id: 'pushable',
+    title: 'Pushable Crates',
+    body: 'Brown wooden crates have real physics mass. Your heavy metallic sphere will smash right through them!',
+    hint: 'Clear the golden gate and watch the crate fly!',
+    icon: 'pushable',
+  },
   ballStart: [0, 2.5, -4],
   finishPosition: [-4, 0.5, 0],
   launchDirection: [0, 0, 1],
   blocks: [
     // Main Entry & Forward Floor
     ...Array.from({ length: 8 }, (_, i) => ({ id: `floor-z-${i}`, position: [0, 0, i - 4] as [number, number, number], type: 'floor' as const, color: '#b45309' })),
-    // Left Branch Floor
-    ...Array.from({ length: 4 }, (_, i) => ({ id: `floor-x-left-${i}`, position: [-i - 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#b45309' })),
+    // Left Branch Floor (extra backstop tile at x=-5 for pushed crate)
+    ...Array.from({ length: 5 }, (_, i) => ({ id: `floor-x-left-${i}`, position: [-i - 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#b45309' })),
     // Right Branch Floor
     ...Array.from({ length: 4 }, (_, i) => ({ id: `floor-x-right-${i}`, position: [i + 1, 0, 0] as [number, number, number], type: 'floor' as const, color: '#92400e' })),
 
@@ -26,9 +33,9 @@ const level3: LevelData = {
     ...[-4, -3, -2].map(z => ({ id: `wall-entry-r-${z}`, position: [1, 1.0, z] as [number, number, number], type: 'static' as const, color: '#d97706' })),
     
     // Walls - Left Branch
-    { id: 'wall-left-end', position: [-5, 1.0, 0], type: 'static', color: '#d97706' },
-    ...[-1, -2, -3, -4].map(x => ({ id: `wall-left-t-${x}`, position: [x, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#d97706' })),
-    ...[-1, -2, -3, -4].map(x => ({ id: `wall-left-b-${x}`, position: [x, 1.0, 1] as [number, number, number], type: 'static' as const, color: '#d97706' })),
+    { id: 'wall-left-end', position: [-6, 1.0, 0], type: 'static', color: '#d97706' },
+    ...[-1, -2, -3, -4, -5].map(x => ({ id: `wall-left-t-${x}`, position: [x, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#d97706' })),
+    ...[-1, -2, -3, -4, -5].map(x => ({ id: `wall-left-b-${x}`, position: [x, 1.0, 1] as [number, number, number], type: 'static' as const, color: '#d97706' })),
     
     // Walls - Right Branch
     ...[1, 2, 3, 4].map(x => ({ id: `wall-right-t-${x}`, position: [x, 1.0, -1] as [number, number, number], type: 'static' as const, color: '#b45309' })),
@@ -57,6 +64,9 @@ const level3: LevelData = {
 
     // === ESSENTIAL PATH OBSTACLES (1 required removal) ===
     { id: 'removable-0', position: [-2, 1.0, 0], type: 'removable', color: '#FFD700' },
+
+    // === DYNAMIC PUSHABLE CRATE (ball shoves it into the backstop) ===
+    { id: 'pushable-exit', position: [-3, 0.92, 0], type: 'pushable', color: '#b45309' },
 
     // === OPTIONAL / DECOY PUZZLE BLOCKS ===
     // Guardrail/Dead-end decoys

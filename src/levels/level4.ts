@@ -8,7 +8,14 @@ const level4: LevelData = {
   optimalRemovals: 3,
   solution: ['removable-true-t3', 'removable-true-t2', 'removable-true-t1'],
   timeLimit: 40,
-  description: 'Start from the peak and trace the avalanche down three tiers! Watch out for dead ends.',
+  description: 'Descend three snowy tiers and trigger the red floor button to slide open the copper gate!',
+  mechanicTip: {
+    id: 'button',
+    title: 'Buttons & Gates',
+    body: 'Roll over glowing red star buttons to slide open linked copper gates ahead on the track.',
+    hint: 'Spot the red button on Tier 2!',
+    icon: 'button',
+  },
   ballStart: [0, 2.5, -5],
   finishPosition: [2, 0.5, 6],
   launchDirection: [0, 0, 1],
@@ -89,6 +96,10 @@ const level4: LevelData = {
     { id: 'removable-true-t3', position: [-2, 2.0, -3], type: 'removable', color: '#FFD700' },
     { id: 'removable-true-t2', position: [0, 1.5, 1], type: 'removable', color: '#FFD700' },
     { id: 'removable-true-t1', position: [2, 1.0, 5], type: 'removable', color: '#FFD700' },
+
+    // === MEKORAMA FLOOR BUTTON & LINKED COPPER GATE ===
+    { id: 'button-alpine', position: [-1, 1.0, 0], type: 'button', buttonId: 'btn-alpine' },
+    { id: 'gate-alpine', position: [1, 1.0, 4], type: 'gate', controlledBy: 'btn-alpine', color: '#c27849' },
 
     // === OPTIONAL / DECOY PUZZLE BLOCKS ===
     { id: 'removable-fake-t3-r', position: [2, 2.0, -3], type: 'removable', color: '#FFD700' },

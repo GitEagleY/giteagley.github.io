@@ -6,7 +6,7 @@ import { isChaosSpeed } from '../physics/physicsConfig';
 
 const CHAOS_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 // Straight walled corridors should remain frequently winnable even in Chaos mode.
-const ENCLOSED_CORRIDOR_LEVELS = new Set([1, 5]);
+const ENCLOSED_CORRIDOR_LEVELS = new Set([1]);
 
 describe('Levels physics solvability (headless Rapier)', () => {
   LEVELS.forEach((level) => {
@@ -45,5 +45,12 @@ describe('Levels physics solvability (headless Rapier)', () => {
         });
       }
     });
+  });
+
+  it('Level 5 zaps the ball if the golden deflector decoy is mistakenly removed', async () => {
+    const level5 = LEVELS.find((l) => l.id === 5)!;
+    const wrongRemovals = new Set([...level5.solution, 'decoy-deflector']);
+    const result = await simulateLevel(level5, wrongRemovals, SPEED_PRESETS[1].value);
+    expect(result.outcome).toBe('zapped');
   });
 });
