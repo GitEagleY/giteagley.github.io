@@ -19,6 +19,19 @@ const preloadScene = () => {
   void loadScene();
 };
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+const shouldSkipIdlePrefetch = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+  if (!connection) return false;
+  if (connection.saveData) return true;
+  return connection.effectiveType === '2g' || connection.effectiveType === 'slow-2g';
+};
+
 type Screen = 'MENU' | 'LEVEL_SELECT' | 'GAME';
 
 interface ErrorBoundaryProps {
@@ -124,12 +137,30 @@ function App() {
     }
   }, [screen, currentLevel.id, currentLevel.name]);
 
+  // Idle background prefetch of the 3D scene chunk while the user is on the main menu.
+  useEffect(() => {
+    if (screen !== 'MENU' || canvasActivated || shouldSkipIdlePrefetch()) return;
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(() => preloadScene(), { timeout: 2000 });
+      return () => {
+        if (typeof window.cancelIdleCallback === 'function') {
+          window.cancelIdleCallback(idleId);
+        }
+      };
+    }
+
+    const timerId = window.setTimeout(() => preloadScene(), 800);
+    return () => window.clearTimeout(timerId);
+  }, [screen, canvasActivated]);
+
   const goToMenu = useCallback(() => {
     leaveGame('MENU');
     startTransition(() => setScreen('MENU'));
   }, [leaveGame]);
 
   const goToLevelSelect = useCallback(() => {
+    preloadScene();
     leaveGame('LEVEL_SELECT');
     startTransition(() => setScreen('LEVEL_SELECT'));
   }, [leaveGame]);
@@ -185,8 +216,19 @@ function App() {
           <CanvasErrorBoundary onBackToMenu={goToMenu} onRetry={handleCanvasRetry}>
             <Suspense
               fallback={
-                <div className="absolute inset-0 flex items-center justify-center text-emerald-400 font-mono text-sm tracking-wider">
-                  Initializing voxel engine...
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="absolute inset-0 flex items-center justify-center bg-[#0b0718] crt-overlay p-6"
+                >
+                  <div className="pixel-box-green px-6 py-5 flex flex-col items-center gap-3 text-center">
+                    <span className="font-pixel text-xs sm:text-sm tracking-widest text-emerald-400 pixel-text-shadow">
+                      LOADING STAGE<span className="pixel-blink">_</span>
+                    </span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-200/80">
+                      Initializing voxel engine...
+                    </span>
+                  </div>
                 </div>
               }
             >

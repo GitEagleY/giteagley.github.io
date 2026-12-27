@@ -99,6 +99,7 @@
 
   /* Notched 8-bit pixel borders (stepped corners via crisp box-shadow, no border-radius) */
   .pixel-box {
+    contain: layout style paint;
     background-color: var(--arc-panel);
     box-shadow:
       0 -3px 0 0 var(--arc-border),
@@ -110,6 +111,7 @@
   }
 
   .pixel-box-gold {
+    contain: layout style paint;
     background-color: var(--arc-panel);
     box-shadow:
       0 -3px 0 0 var(--arc-gold),
@@ -121,6 +123,7 @@
   }
 
   .pixel-box-green {
+    contain: layout style paint;
     background-color: var(--arc-panel);
     box-shadow:
       0 -3px 0 0 var(--arc-green),
@@ -132,6 +135,7 @@
   }
 
   .pixel-box-red {
+    contain: layout style paint;
     background-color: var(--arc-panel);
     box-shadow:
       0 -3px 0 0 var(--arc-red),
