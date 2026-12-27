@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useProgressStore } from '../../store/progressStore';
 import { useAudioStore } from '../../store/audioStore';
 import { LEVEL_COUNT } from '../../levels';
 import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon, HelpIcon } from './Icons';
+
+const MAX_STARS = LEVEL_COUNT * 3;
 
 interface MainMenuProps {
   onPlay: () => void;
@@ -16,9 +18,26 @@ export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }:
   const unlockedLevels = useProgressStore((s) => s.unlockedLevels);
   const muted = useAudioStore((s) => s.muted);
   const toggleMute = useAudioStore((s) => s.toggleMute);
-  const totalStars = Object.values(levelStars).reduce((a, b) => a + b, 0 as number);
-  const maxStars = LEVEL_COUNT * 3;
+  const totalStars = useMemo(
+    () => Object.values(levelStars).reduce((a, b) => a + b, 0 as number),
+    [levelStars]
+  );
   const [selected, setSelected] = useState<0 | 1 | 2>(0);
+
+  const selectPlay = useCallback(() => {
+    setSelected(0);
+    onPrefetchGame?.();
+  }, [onPrefetchGame]);
+
+  const selectLevels = useCallback(() => {
+    setSelected(1);
+    onPrefetchGame?.();
+  }, [onPrefetchGame]);
+
+  const selectHowToPlay = useCallback(() => {
+    setSelected(2);
+    onPrefetchGame?.();
+  }, [onPrefetchGame]);
 
   // Classic arcade cabinet menu navigation: ArrowUp / ArrowDown + Enter
   useEffect(() => {
@@ -71,7 +90,7 @@ export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }:
       <header className="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between px-3 sm:px-6 py-2 sm:py-4 shrink-0 gap-3">
         <div
           className="inline-flex items-center gap-4 sm:gap-6 font-pixel text-[10px] sm:text-xs pixel-text-shadow"
-          aria-label={`${unlockedLevels.length} of ${LEVEL_COUNT} levels unlocked, ${totalStars} of ${maxStars} stars collected`}
+          aria-label={`${unlockedLevels.length} of ${LEVEL_COUNT} levels unlocked, ${totalStars} of ${MAX_STARS} stars collected`}
         >
           <div className="flex flex-col items-start gap-1">
             <span className="text-[#fbbf24] flex items-center gap-1.5">
@@ -88,7 +107,7 @@ export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }:
               <span>STARS</span>
             </span>
             <span className="text-white">
-              {totalStars}/{maxStars}
+              {totalStars}/{MAX_STARS}
             </span>
           </div>
         </div>
@@ -142,14 +161,8 @@ export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }:
             <button
               type="button"
               onClick={onPlay}
-              onPointerEnter={() => {
-                setSelected(0);
-                onPrefetchGame?.();
-              }}
-              onFocus={() => {
-                setSelected(0);
-                onPrefetchGame?.();
-              }}
+              onPointerEnter={selectPlay}
+              onFocus={selectPlay}
               className="pixel-btn-green w-full min-h-[54px] px-5 py-3.5 font-pixel text-xs sm:text-sm tracking-wide flex items-center justify-center gap-3"
             >
               <span
@@ -164,14 +177,8 @@ export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }:
             <button
               type="button"
               onClick={onLevelSelect}
-              onPointerEnter={() => {
-                setSelected(1);
-                onPrefetchGame?.();
-              }}
-              onFocus={() => {
-                setSelected(1);
-                onPrefetchGame?.();
-              }}
+              onPointerEnter={selectLevels}
+              onFocus={selectLevels}
               className="pixel-btn w-full min-h-[50px] px-5 py-3 font-pixel text-xs sm:text-sm tracking-wide flex items-center justify-center gap-3"
             >
               <span
@@ -186,14 +193,8 @@ export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }:
             <button
               type="button"
               onClick={onHowToPlay}
-              onPointerEnter={() => {
-                setSelected(2);
-                onPrefetchGame?.();
-              }}
-              onFocus={() => {
-                setSelected(2);
-                onPrefetchGame?.();
-              }}
+              onPointerEnter={selectHowToPlay}
+              onFocus={selectHowToPlay}
               className="pixel-btn w-full min-h-[48px] px-5 py-2.5 font-pixel text-xs tracking-wide flex items-center justify-center gap-3"
             >
               <span

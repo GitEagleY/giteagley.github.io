@@ -28,6 +28,7 @@ export default defineConfig({
             // are never pulled into the initial Main Menu load.
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             { name: 'zustand', test: /node_modules[\\/](zustand|use-sync-external-store)[\\/]/ },
+            { name: 'levels', test: /[\\/]src[\\/]levels[\\/]/ },
             // Heavy 3D/physics libraries — loaded lazily when entering a level
             { name: 'three', test: /node_modules[\\/]three/ },
             { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](fiber|drei)/ },

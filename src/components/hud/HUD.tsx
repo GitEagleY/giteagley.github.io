@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useAudioStore } from '../../store/audioStore';
 import { RollButton } from './RollButton';
@@ -17,12 +17,123 @@ interface HUDProps {
   onMenu: () => void;
 }
 
-export function HUD({ level, onReset, onMenu }: HUDProps) {
-  const phase = useGameStore((s) => s.phase);
+const RollingTimerStatus = memo(function RollingTimerStatus({ level }: { level: LevelData }) {
   const elapsedTime = useGameStore((s) => s.elapsedTime);
-  const removedBlockIds = useGameStore((s) => s.removedBlockIds);
+  const removedCount = useGameStore((s) => s.removedBlockIds.size);
+  const stars = useStarRating(level, elapsedTime, removedCount);
+
+  const timerColor =
+    elapsedTime > level.parTime
+      ? 'text-[#ef4444]'
+      : elapsedTime > level.parTime * 0.8
+        ? 'text-[#fbbf24]'
+        : 'text-[#22c55e]';
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <div
+        className="flex flex-col items-center gap-1 font-pixel leading-none"
+        role="timer"
+        aria-live="off"
+        aria-label={`Elapsed time ${elapsedTime.toFixed(1)} seconds of ${level.timeLimit}`}
+      >
+        <span className="text-[9px] text-[#fbbf24]">TIME</span>
+        <span className="flex items-baseline gap-1.5 tabular-nums">
+          <span className={`text-sm sm:text-base ${timerColor}`}>
+            {elapsedTime.toFixed(1)}
+          </span>
+          <span className="text-[10px] text-neutral-400">/{level.timeLimit}s</span>
+        </span>
+      </div>
+      <StarDisplay stars={stars} size="sm" />
+    </div>
+  );
+});
+
+const ClearedStatus = memo(function ClearedStatus({
+  optimalRemovals,
+  totalRemovables,
+}: {
+  optimalRemovals: number;
+  totalRemovables: number;
+}) {
+  const removedCount = useGameStore((s) => s.removedBlockIds.size);
+  const overOptimal = removedCount > optimalRemovals;
+
+  return (
+    <div className="flex flex-col items-center gap-1 font-pixel" aria-live="polite">
+      <span className="text-[9px] text-[#fbbf24]">CLEARED</span>
+      <span className="text-xs sm:text-sm">
+        <strong className={overOptimal ? 'text-[#fbbf24]' : 'text-white'}>
+          {removedCount}
+        </strong>
+        <span className="text-neutral-400 mx-1">/</span>
+        <span className="text-[#22c55e]">{optimalRemovals} opt</span>
+      </span>
+      <span className="hidden sm:inline text-[10px] font-mono text-neutral-400">
+        ({totalRemovables} golden total)
+      </span>
+    </div>
+  );
+});
+
+const SpeedPresets = memo(function SpeedPresets() {
   const ballSpeed = useGameStore((s) => s.ballSpeed);
   const setBallSpeed = useGameStore((s) => s.setBallSpeed);
+  const chaos = isChaosSpeed(ballSpeed);
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <div
+        className="flex items-center gap-1.5 max-w-full overflow-x-auto py-0.5"
+        role="group"
+        aria-label="Ball launch speed"
+      >
+        <span className="font-pixel text-[9px] text-[#fbbf24] pixel-text-shadow px-1 shrink-0 hidden sm:inline">
+          SPD
+        </span>
+        {SPEED_PRESETS.map((preset) => {
+          const active = ballSpeed === preset.value;
+          const app = getBallAppearance(preset.value);
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => setBallSpeed(preset.value)}
+              aria-pressed={active}
+              style={
+                active
+                  ? {
+                      backgroundColor: app.color,
+                      color: app.textColor,
+                      boxShadow:
+                        'inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(0,0,0,0.28), 0 3px 0 #000000',
+                    }
+                  : undefined
+              }
+              className={[
+                'px-2.5 sm:px-3 py-2 font-pixel text-[9px] sm:text-[10px] min-h-[38px] shrink-0 border-2 border-black transition-colors duration-75',
+                active
+                  ? ''
+                  : 'bg-[#140f2d] text-neutral-300 hover:bg-[#2a2159] hover:text-white',
+              ].join(' ')}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+      {chaos && (
+        <span className="font-pixel text-[8px] sm:text-[9px] text-[#e879f9] pixel-text-shadow text-center">
+          Max Speed: High bounce &amp; unpredictable ricochets!
+        </span>
+      )}
+    </div>
+  );
+});
+
+export function HUD({ level, onReset, onMenu }: HUDProps) {
+  const phase = useGameStore((s) => s.phase);
   const currentLevelId = useGameStore((s) => s.currentLevelId);
   const tutorialOpen = useGameStore((s) => s.tutorialOpen);
   const openTutorial = useGameStore((s) => s.openTutorial);
@@ -41,20 +152,21 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
 
   useArcadeControls({ onReset, onMenu, hasMovers });
 
-  const stars = useStarRating(level, elapsedTime, removedBlockIds.size);
   const totalRemovables = useMemo(
     () => level.blocks.filter((b) => b.type === 'removable').length,
     [level.blocks]
   );
 
-  const timerColor = useMemo(() => {
-    if (elapsedTime > level.parTime) return 'text-[#ef4444]';
-    if (elapsedTime > level.parTime * 0.8) return 'text-[#fbbf24]';
-    return 'text-[#22c55e]';
-  }, [elapsedTime, level.parTime]);
+  const handleToggleTutorial = useCallback(() => {
+    if (tutorialOpen) closeTutorial();
+    else openTutorial();
+  }, [tutorialOpen, closeTutorial, openTutorial]);
 
-  const overOptimal = removedBlockIds.size > level.optimalRemovals;
-  const chaos = isChaosSpeed(ballSpeed);
+  const handleToggleMovers = useCallback(() => {
+    toggleObstaclesMoving();
+    audioManager.resume();
+    audioManager.playSwitchClick(sfxVolume, muted);
+  }, [toggleObstaclesMoving, sfxVolume, muted]);
 
   return (
     <div
@@ -92,40 +204,12 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
         {/* Center Status Counter */}
         <div className="flex flex-col items-center mx-auto sm:mx-0 order-3 sm:order-2 w-full sm:w-auto justify-center pixel-text-shadow">
           {isRolling ? (
-            <div className="flex flex-col items-center gap-1.5">
-              <div
-                className="flex flex-col items-center gap-1 font-pixel leading-none"
-                role="timer"
-                aria-live="off"
-                aria-label={`Elapsed time ${elapsedTime.toFixed(1)} seconds of ${level.timeLimit}`}
-              >
-                <span className="text-[9px] text-[#fbbf24]">TIME</span>
-                <span className="flex items-baseline gap-1.5 tabular-nums">
-                  <span className={`text-sm sm:text-base ${timerColor}`}>
-                    {elapsedTime.toFixed(1)}
-                  </span>
-                  <span className="text-[10px] text-neutral-400">/{level.timeLimit}s</span>
-                </span>
-              </div>
-              <StarDisplay stars={stars} size="sm" />
-            </div>
+            <RollingTimerStatus level={level} />
           ) : (
-            <div
-              className="flex flex-col items-center gap-1 font-pixel"
-              aria-live="polite"
-            >
-              <span className="text-[9px] text-[#fbbf24]">CLEARED</span>
-              <span className="text-xs sm:text-sm">
-                <strong className={overOptimal ? 'text-[#fbbf24]' : 'text-white'}>
-                  {removedBlockIds.size}
-                </strong>
-                <span className="text-neutral-400 mx-1">/</span>
-                <span className="text-[#22c55e]">{level.optimalRemovals} opt</span>
-              </span>
-              <span className="hidden sm:inline text-[10px] font-mono text-neutral-400">
-                ({totalRemovables} golden total)
-              </span>
-            </div>
+            <ClearedStatus
+              optimalRemovals={level.optimalRemovals}
+              totalRemovables={totalRemovables}
+            />
           )}
         </div>
 
@@ -134,7 +218,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
           {phase === 'PLAYING' && (
             <button
               type="button"
-              onClick={() => (tutorialOpen ? closeTutorial() : openTutorial())}
+              onClick={handleToggleTutorial}
               aria-pressed={tutorialOpen}
               aria-label="How to play"
               className="pixel-btn min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center font-pixel text-[10px] text-[#38bdf8]"
@@ -168,11 +252,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => {
-                toggleObstaclesMoving();
-                audioManager.resume();
-                audioManager.playSwitchClick(sfxVolume, muted);
-              }}
+              onClick={handleToggleMovers}
               aria-pressed={obstaclesMoving}
               aria-label={obstaclesMoving ? 'Pause moving obstacles' : 'Resume moving obstacles'}
               className={[
@@ -192,54 +272,7 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
           </div>
         )}
 
-        {phase === 'PLAYING' && (
-          <div className="flex flex-col items-center gap-1.5">
-            <div
-              className="flex items-center gap-1.5 max-w-full overflow-x-auto py-0.5"
-              role="group"
-              aria-label="Ball launch speed"
-            >
-              <span className="font-pixel text-[9px] text-[#fbbf24] pixel-text-shadow px-1 shrink-0 hidden sm:inline">
-                SPD
-              </span>
-              {SPEED_PRESETS.map((preset) => {
-                const active = ballSpeed === preset.value;
-                const app = getBallAppearance(preset.value);
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setBallSpeed(preset.value)}
-                    aria-pressed={active}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: app.color,
-                            color: app.textColor,
-                            boxShadow:
-                              'inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(0,0,0,0.28), 0 3px 0 #000000',
-                          }
-                        : undefined
-                    }
-                    className={[
-                      'px-2.5 sm:px-3 py-2 font-pixel text-[9px] sm:text-[10px] min-h-[38px] shrink-0 border-2 border-black transition-colors duration-75',
-                      active
-                        ? ''
-                        : 'bg-[#140f2d] text-neutral-300 hover:bg-[#2a2159] hover:text-white',
-                    ].join(' ')}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
-            {chaos && (
-              <span className="font-pixel text-[8px] sm:text-[9px] text-[#e879f9] pixel-text-shadow text-center">
-                Max Speed: High bounce &amp; unpredictable ricochets!
-              </span>
-            )}
-          </div>
-        )}
+        {phase === 'PLAYING' && <SpeedPresets />}
 
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           <button
