@@ -1,15 +1,17 @@
-import { useRef, useState, useCallback, memo } from 'react';
+import { useRef, useState, useCallback, useMemo, memo } from 'react';
 import { RigidBody, CoefficientCombineRule } from '@react-three/rapier';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { BlockDefinition } from '../../levels/types';
 import { getBlockMaterial, getBlockSize } from '../../physics/physicsConfig';
+import { getVoxelTexture, type VoxelTextureKind } from './voxelTextures';
 import { useGameStore } from '../../store/gameStore';
 import { useAudioStore } from '../../store/audioStore';
 import { audioManager } from '../../audio/audioManager';
 
 interface VoxelBlockProps {
   block: BlockDefinition;
+  theme?: string;
 }
 
 function getDefaultColor(type: BlockDefinition['type']): string {
@@ -21,11 +23,17 @@ function getDefaultColor(type: BlockDefinition['type']): string {
 }
 
 /** Static/floor/bumper block — registers no useFrame callback for better performance. */
-const StaticVoxelBlock = memo(function StaticVoxelBlock({ block }: VoxelBlockProps) {
+const StaticVoxelBlock = memo(function StaticVoxelBlock({ block, theme = 'meadow' }: VoxelBlockProps) {
   const ballSpeed = useGameStore((s) => s.ballSpeed);
   const isBumper = block.shape === 'bumper';
   const size = getBlockSize(block);
   const mat = getBlockMaterial(block, ballSpeed);
+  const baseColor = block.color ?? getDefaultColor(block.type);
+  const textureKind: VoxelTextureKind = isBumper ? 'bumper' : block.type;
+  const texture = useMemo(
+    () => getVoxelTexture(textureKind, baseColor, theme),
+    [textureKind, baseColor, theme]
+  );
 
   return (
     <RigidBody
@@ -40,11 +48,12 @@ const StaticVoxelBlock = memo(function StaticVoxelBlock({ block }: VoxelBlockPro
       <mesh castShadow receiveShadow>
         <boxGeometry args={size} />
         <meshStandardMaterial
-          color={block.color ?? getDefaultColor(block.type)}
+          color={texture ? '#ffffff' : baseColor}
+          map={texture ?? undefined}
           emissive={isBumper ? '#10b981' : '#000000'}
-          emissiveIntensity={isBumper ? 0.18 : 0}
-          metalness={isBumper ? 0.4 : 0.12}
-          roughness={0.68}
+          emissiveIntensity={isBumper ? 0.16 : 0}
+          metalness={isBumper ? 0.42 : 0.08}
+          roughness={isBumper ? 0.42 : 0.78}
         />
       </mesh>
     </RigidBody>
@@ -52,7 +61,7 @@ const StaticVoxelBlock = memo(function StaticVoxelBlock({ block }: VoxelBlockPro
 });
 
 /** Removable golden block — pulses gently and can be tapped during PLANNING. */
-const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block }: VoxelBlockProps) {
+const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = 'meadow' }: VoxelBlockProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
   const elapsedRef = useRef(0);
   const [hovered, setHovered] = useState(false);
@@ -67,6 +76,11 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block }: VoxelBl
   const isHovered = hovered && isInteractive;
   const size = getBlockSize(block);
   const mat = getBlockMaterial(block, ballSpeed);
+  const baseColor = block.color ?? getDefaultColor(block.type);
+  const texture = useMemo(
+    () => getVoxelTexture('removable', baseColor, theme),
+    [baseColor, theme]
+  );
 
   useFrame((_, delta) => {
     elapsedRef.current += delta;
@@ -109,19 +123,20 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block }: VoxelBl
       >
         <boxGeometry args={size} />
         <meshStandardMaterial
-          color={isHovered ? '#FFFBEB' : (block.color ?? getDefaultColor(block.type))}
+          color={isHovered ? '#FFFBEB' : (texture ? '#ffffff' : baseColor)}
+          map={texture ?? undefined}
           emissive="#FF8C00"
           emissiveIntensity={0.3}
-          metalness={0.35}
-          roughness={0.45}
+          metalness={0.32}
+          roughness={0.48}
         />
       </mesh>
     </RigidBody>
   );
 });
 
-export const VoxelBlock = memo(function VoxelBlock({ block }: VoxelBlockProps) {
+export const VoxelBlock = memo(function VoxelBlock({ block, theme }: VoxelBlockProps) {
   return block.type === 'removable'
-    ? <RemovableVoxelBlock block={block} />
-    : <StaticVoxelBlock block={block} />;
+    ? <RemovableVoxelBlock block={block} theme={theme} />
+    : <StaticVoxelBlock block={block} theme={theme} />;
 });
