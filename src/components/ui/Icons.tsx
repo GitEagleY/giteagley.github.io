@@ -84,3 +84,9 @@ export const SoundMuteIcon = ({ className = 'w-5 h-5' }: IconProps) => (
     <path d="M5 2h2v8H5V9H4V8H2V4h2V3h1zM8 3h1v1h1V3h1v2h-1v2h1v2h-1V8H9v1H8V7h1V5H8z" />
   </svg>
 );
+
+export const HelpIcon = ({ className = 'w-5 h-5' }: IconProps) => (
+  <svg {...baseProps(className)}>
+    <path d="M3 2h6v1h1v3H9v1H7v1H5V6h2V5h1V4H4v1H2V3h1zm2 7h2v2H5z" />
+  </svg>
+);
