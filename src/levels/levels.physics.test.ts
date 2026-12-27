@@ -44,13 +44,29 @@ describe('Levels physics solvability (headless Rapier)', () => {
           expect(result.outcome).not.toBe('WIN');
         });
       }
+
+      const hasGate = level.blocks.some((b) => b.type === 'gate');
+      const hasBooster = level.blocks.some((b) => b.type === 'booster');
+      const hasPortal = level.blocks.some((b) => b.type === 'portal');
+
+      if (hasGate || hasBooster || hasPortal) {
+        it('engages its signature mechanics on the winning Normal run', async () => {
+          const result = await simulateLevel(level, new Set(level.solution), SPEED_PRESETS[1].value);
+          expect(result.outcome).toBe('WIN');
+          if (hasGate) expect(result.activatedButtons.length).toBeGreaterThan(0);
+          if (hasBooster) expect(result.usedBoosters.length).toBeGreaterThan(0);
+          if (hasPortal) expect(result.usedPortals.length).toBeGreaterThan(0);
+        });
+      }
     });
   });
 
-  it('Level 5 zaps the ball if the golden deflector decoy is mistakenly removed', async () => {
-    const level5 = LEVELS.find((l) => l.id === 5)!;
-    const wrongRemovals = new Set([...level5.solution, 'decoy-deflector']);
-    const result = await simulateLevel(level5, wrongRemovals, SPEED_PRESETS[1].value);
-    expect(result.outcome).toBe('zapped');
+  it('Level 5 and Level 13 zap the ball if the golden deflector decoy is mistakenly removed', async () => {
+    for (const id of [5, 13]) {
+      const level = LEVELS.find((l) => l.id === id)!;
+      const wrongRemovals = new Set([...level.solution, 'decoy-deflector']);
+      const result = await simulateLevel(level, wrongRemovals, SPEED_PRESETS[1].value);
+      expect(result.outcome).toBe('zapped');
+    }
   });
 });
