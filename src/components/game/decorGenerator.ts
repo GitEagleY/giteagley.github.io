@@ -36,6 +36,9 @@ export const THEME_DECOR_KINDS: Record<string, readonly DecorKind[]> = {
   autumn: ['autumnTree', 'bush'],
   snowy: ['spruce', 'iceRock'],
   volcanic: ['crystal', 'basalt'],
+  copper: ['bush', 'pine', 'cactus'],
+  clockwork: ['pine', 'iceRock', 'bush'],
+  factory: ['basalt', 'crystal'],
 };
 
 function mulberry32(seed: number): () => number {

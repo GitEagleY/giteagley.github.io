@@ -5,6 +5,7 @@ import { BALL_RADIUS } from '../../utils/constants';
 import {
   BALL_MASS,
   RunTracker,
+  checkMechanicTriggers,
   computeChaosRicochet,
   computeLaunchVelocity,
   getBallAppearance,
@@ -14,23 +15,25 @@ import {
 import { useGameStore } from '../../store/gameStore';
 import { useAudioStore } from '../../store/audioStore';
 import { audioManager } from '../../audio/audioManager';
-import type { Position3D } from '../../levels/types';
+import type { BlockDefinition, Position3D } from '../../levels/types';
 
 interface BallProps {
   startPosition: Position3D;
   launchDirection: Position3D;
   finishPosition: Position3D;
   timeLimit: number;
+  blocks: readonly BlockDefinition[];
 }
 
 const HUD_TIME_UPDATE_INTERVAL = 0.1;
 
-export function Ball({ startPosition, launchDirection, finishPosition, timeLimit }: BallProps) {
+export function Ball({ startPosition, launchDirection, finishPosition, timeLimit, blocks }: BallProps) {
   const rigidBodyRef = useRef<RapierRigidBody>(null!);
   const phase = useGameStore((s) => s.phase);
   const ballSpeed = useGameStore((s) => s.ballSpeed);
   const finishRun = useGameStore((s) => s.finishRun);
   const setElapsedTime = useGameStore((s) => s.setElapsedTime);
+  const activateButton = useGameStore((s) => s.activateButton);
   const sfxVolume = useAudioStore((s) => s.sfxVolume);
   const muted = useAudioStore((s) => s.muted);
 
@@ -87,7 +90,27 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
     const tracker = trackerRef.current;
     if (!tracker) return;
 
-    const outcome = tracker.update(rb.translation(), rb.linvel(), dt);
+    const pos = rb.translation();
+    const triggers = checkMechanicTriggers(
+      pos,
+      blocks,
+      useGameStore.getState().activatedButtonIds
+    );
+    if (triggers.newlyActivatedButtons.length > 0) {
+      for (const btnId of triggers.newlyActivatedButtons) {
+        activateButton(btnId);
+      }
+      audioManager.playSwitchClick(sfxVolume, muted);
+    }
+    if (triggers.zapped) {
+      const applied = finishRun('zapped', tracker.time);
+      if (applied) {
+        audioManager.playZap(sfxVolume, muted);
+      }
+      return;
+    }
+
+    const outcome = tracker.update(pos, rb.linvel(), dt);
     if (outcome) {
       // Commit state transition before playing audio so an audio error can never block WIN/FAIL.
       const applied = finishRun(outcome, tracker.time);

@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 
-export type VoxelTextureKind = 'floor' | 'static' | 'bumper' | 'removable';
+export type VoxelTextureKind =
+  | 'floor'
+  | 'static'
+  | 'bumper'
+  | 'removable'
+  | 'copperSlider'
+  | 'pushable'
+  | 'zapper'
+  | 'button';
 
 export interface ThemePalette {
   /** Top cap of decorative plinths. */
@@ -55,6 +63,33 @@ const THEME_PALETTES: Record<string, ThemePalette> = {
     accent: '#fde047',
     emissive: '#ff4500',
     pebble: '#57534e',
+  },
+  copper: {
+    plinthTop: '#3a8c3a',
+    plinthSide: '#9a5b3c',
+    primary: '#c27849',
+    secondary: '#78716c',
+    accent: '#38bdf8',
+    emissive: '#000000',
+    pebble: '#cbd5e1',
+  },
+  clockwork: {
+    plinthTop: '#38bdf8',
+    plinthSide: '#b45309',
+    primary: '#b91c1c',
+    secondary: '#64748b',
+    accent: '#fde047',
+    emissive: '#38bdf8',
+    pebble: '#94a3b8',
+  },
+  factory: {
+    plinthTop: '#475569',
+    plinthSide: '#334155',
+    primary: '#c27849',
+    secondary: '#475569',
+    accent: '#f59e0b',
+    emissive: '#38bdf8',
+    pebble: '#94a3b8',
   },
 };
 
@@ -229,6 +264,94 @@ function drawRemovableTexture(ctx: CanvasRenderingContext2D, base: string): void
   ctx.fillRect(7, 7, 2, 2);
 }
 
+/** Mekorama brushed copper slider/rotor block with glowing white "O" handle ring. */
+function drawCopperSliderTexture(ctx: CanvasRenderingContext2D, base: string): void {
+  const size = 16;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // Outer bevel & corner rivets
+  ctx.fillStyle = shade(base, 1.24);
+  ctx.fillRect(0, 0, size, 1);
+  ctx.fillRect(0, 0, 1, size);
+  ctx.fillStyle = shade(base, 0.62);
+  ctx.fillRect(0, size - 1, size, 1);
+  ctx.fillRect(size - 1, 0, 1, size);
+
+  ctx.fillStyle = shade(base, 0.5);
+  ctx.fillRect(2, 2, 1, 1);
+  ctx.fillRect(13, 2, 1, 1);
+  ctx.fillRect(2, 13, 1, 1);
+  ctx.fillRect(13, 13, 1, 1);
+
+  // Crisp pixel "O" ring in center (signature Mekorama draggable/moving handle)
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(5, 4, 6, 1);
+  ctx.fillRect(5, 11, 6, 1);
+  ctx.fillRect(4, 5, 1, 6);
+  ctx.fillRect(11, 5, 1, 6);
+  ctx.fillStyle = '#bae6fd';
+  ctx.fillRect(5, 5, 1, 1);
+  ctx.fillRect(10, 5, 1, 1);
+  ctx.fillRect(5, 10, 1, 1);
+  ctx.fillRect(10, 10, 1, 1);
+}
+
+/** Lightweight wooden/bronze pushable physics crate with diagonal brace. */
+function drawPushableTexture(ctx: CanvasRenderingContext2D, base: string): void {
+  const size = 16;
+  ctx.fillStyle = shade(base, 0.72);
+  ctx.fillRect(0, 0, size, size);
+
+  // Inner wood planks
+  ctx.fillStyle = base;
+  ctx.fillRect(2, 2, 12, 12);
+
+  // Diagonal brace
+  ctx.fillStyle = shade(base, 1.22);
+  for (let i = 2; i < 13; i++) {
+    ctx.fillRect(i, i, 2, 1);
+  }
+
+  // Frame highlight
+  ctx.fillStyle = shade(base, 1.28);
+  ctx.fillRect(0, 0, size, 1);
+  ctx.fillRect(0, 0, 1, size);
+}
+
+/** Electric zapper yellow/black hazard stripes. */
+function drawZapperTexture(ctx: CanvasRenderingContext2D): void {
+  const size = 16;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      ctx.fillStyle = ((x + y) >> 2) % 2 === 0 ? '#facc15' : '#18181b';
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Dark metallic core
+  ctx.fillStyle = '#27272a';
+  ctx.fillRect(3, 3, 10, 10);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(6, 6, 4, 4);
+}
+
+/** Mekorama stone pedestal with embossed star emblem. */
+function drawButtonPedestalTexture(ctx: CanvasRenderingContext2D, base: string): void {
+  const size = 16;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = shade(base, 1.2);
+  ctx.fillRect(0, 0, size, 1);
+  ctx.fillStyle = shade(base, 0.68);
+  ctx.fillRect(0, size - 1, size, 1);
+
+  // Pixel star in center
+  ctx.fillStyle = shade(base, 0.58);
+  ctx.fillRect(7, 4, 2, 8);
+  ctx.fillRect(4, 7, 8, 2);
+  ctx.fillRect(6, 6, 4, 4);
+}
+
 /**
  * Generates (and caches) a crisp 16×16 procedural CanvasTexture for a voxel block.
  * Returns null in non-DOM environments (e.g. headless Node tests).
@@ -264,6 +387,18 @@ export function getVoxelTexture(
       break;
     case 'removable':
       drawRemovableTexture(ctx, baseColor);
+      break;
+    case 'copperSlider':
+      drawCopperSliderTexture(ctx, baseColor);
+      break;
+    case 'pushable':
+      drawPushableTexture(ctx, baseColor);
+      break;
+    case 'zapper':
+      drawZapperTexture(ctx);
+      break;
+    case 'button':
+      drawButtonPedestalTexture(ctx, baseColor);
       break;
   }
 
