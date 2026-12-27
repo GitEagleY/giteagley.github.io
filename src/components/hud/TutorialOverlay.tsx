@@ -70,8 +70,7 @@ function StepIcon({ kind }: { kind: StepDef['icon'] }) {
   }
 }
 
-export function TutorialOverlay() {
-  const tutorialOpen = useGameStore((s) => s.tutorialOpen);
+function TutorialCard() {
   const phase = useGameStore((s) => s.phase);
   const removedCount = useGameStore((s) => s.removedBlockIds.size);
   const closeTutorial = useGameStore((s) => s.closeTutorial);
@@ -79,7 +78,7 @@ export function TutorialOverlay() {
 
   const [step, setStep] = useState(0);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const baselineRemovedRef = useRef(0);
+  const baselineRemovedRef = useRef(removedCount);
   const advanceTimerRef = useRef<number | null>(null);
 
   const clearAdvanceTimer = () => {
@@ -95,27 +94,9 @@ export function TutorialOverlay() {
     closeTutorial();
   }, [markTutorialSeen, closeTutorial]);
 
-  // Reset to step 0 each time the tutorial opens.
-  useEffect(() => {
-    if (!tutorialOpen) {
-      clearAdvanceTimer();
-      return;
-    }
-    setStep(0);
-    baselineRemovedRef.current = useGameStore.getState().removedBlockIds.size;
-  }, [tutorialOpen]);
-
-  // Auto-hide when run ends so we never overlap WinScreen / FailScreen.
-  useEffect(() => {
-    if (!tutorialOpen) return;
-    if (phase === 'WIN' || phase === 'FAIL') {
-      finish();
-    }
-  }, [tutorialOpen, phase, finish]);
-
   // Step 1: auto-advance after player orbits or zooms the 3D scene.
   useEffect(() => {
-    if (!tutorialOpen || step !== 0) return;
+    if (step !== 0) return;
 
     const scheduleNext = () => {
       if (advanceTimerRef.current !== null) return;
@@ -150,31 +131,29 @@ export function TutorialOverlay() {
       window.removeEventListener('wheel', onWheel);
       clearAdvanceTimer();
     };
-  }, [tutorialOpen, step]);
+  }, [step]);
 
   // Step 2: snapshot baseline removals and auto-advance once a golden block is removed.
   useEffect(() => {
-    if (tutorialOpen && step === 1) {
+    if (step === 1) {
       baselineRemovedRef.current = useGameStore.getState().removedBlockIds.size;
     }
-  }, [tutorialOpen, step]);
+  }, [step]);
 
   useEffect(() => {
-    if (!tutorialOpen || step !== 1) return;
+    if (step !== 1) return;
     if (removedCount > baselineRemovedRef.current) {
       setStep(2);
     }
-  }, [tutorialOpen, step, removedCount]);
+  }, [step, removedCount]);
 
   // Step 4: complete automatically when the player launches the ball.
   useEffect(() => {
-    if (!tutorialOpen || step !== 3) return;
+    if (step !== 3) return;
     if (phase === 'ROLLING') {
       finish();
     }
-  }, [tutorialOpen, step, phase, finish]);
-
-  if (!tutorialOpen || phase === 'WIN' || phase === 'FAIL') return null;
+  }, [step, phase, finish]);
 
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -270,4 +249,12 @@ export function TutorialOverlay() {
       </div>
     </div>
   );
+}
+
+export function TutorialOverlay() {
+  const tutorialOpen = useGameStore((s) => s.tutorialOpen);
+  const phase = useGameStore((s) => s.phase);
+
+  if (!tutorialOpen || phase === 'WIN' || phase === 'FAIL') return null;
+  return <TutorialCard />;
 }
