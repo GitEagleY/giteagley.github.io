@@ -2,8 +2,6 @@
 
 Thank you for considering contributing to **Voxel Rolling**! Whether you are fixing a bug, improving accessibility, tuning physics, or designing a new voxel puzzle level, your help is welcome.
 
-Please also review our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
-
 ---
 
 ## Table of Contents

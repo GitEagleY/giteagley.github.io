@@ -47,7 +47,10 @@ This guide documents how clean software engineering principles are applied throu
 
 ### Single Responsibility Principle (SRP)
 - **`Ball.tsx`**: Ball physics, launch velocity, Chaos ricochet, and `RunTracker` win/fail updates.
-- **`VoxelBlock.tsx`**: Rendering a single voxel cube or bumper, shader material setup, and removal interaction.
+- **`VoxelBlock.tsx`**: Rendering a single voxel cube, angled bumper, or curved turn with procedural pixel textures (`voxelTextures.ts`), and removal interaction.
+- **`MekoramaMechanics.tsx`**: Kinematic movers, spinning rotors, sliding gates, buttons, electric zappers, pushable crates, booster jump pads, and paired warp portals.
+- **`LevelDecor.tsx` / `decorGenerator.ts`**: Deterministic, zero-collider Google Dino-style voxel perimeter decor.
+- **`ErrorScreen.tsx` / `ErrorIllustrations.tsx`**: Shared retro-arcade CRT error screens (`E-APP`, `E-3D`, `E-NET`, `E-GL`, `E-GL-NA`, `404.html`).
 - **`Scene.tsx`**: WebGL `Canvas`, lighting, camera rig, `OrbitControls`, and WebGL context loss/restore recovery.
 - **Stores**: `gameStore` (ephemeral gameplay flow), `progressStore` (persisted unlocks/stars with `sanitizeProgress`), and `audioStore` (persisted audio settings).
 - **Hooks**: `useArcadeControls` (keyboard input), `useFocusTrap` (modal accessibility), `useStarRating` (star calculation).
@@ -56,7 +59,7 @@ This guide documents how clean software engineering principles are applied throu
 - Adding a new level only requires creating `src/levels/level<N>.ts` and registering it in `src/levels/index.ts`. The renderer, level selector, progress sanitizer, and static/physics test suites automatically support it without modifying core engine code.
 
 ### Liskov Substitution Principle (LSP)
-- Every `BlockDefinition` shares position, optional rotation, and typed classification (`floor`, `static`, `removable`, optional `shape: 'cube' | 'bumper'`), allowing physics and rendering layers to process any block uniformly.
+- Every `BlockDefinition` shares position, optional rotation, and typed classification (`floor`, `static`, `removable`, `pushable`, `button`, `gate`, `zapper`, `mover`, `rotor`, `booster`, `portal`, optional `shape: 'cube' | 'bumper' | 'curve'`), allowing physics and rendering layers to process any block uniformly.
 
 ### Interface Segregation Principle (ISP)
 - Component props (`LevelSelectProps`, `WinScreenProps`, `FailScreenProps`, `HUDProps`, `SceneProps`) pass only the specific data and callbacks each view needs, avoiding unnecessary coupling to global stores.

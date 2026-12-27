@@ -21,6 +21,10 @@ This document explains the core gameplay loop, controls, speed presets, block cl
      - `fell`: Ball drops below `Y = -5` (`FAIL_Y_THRESHOLD`).
      - `stuck`: Ball speed stays `< 0.12 m/s` (`STUCK_SPEED`) for `1.5s` (`STUCK_SECONDS`) after the `0.8s` launch grace period (`LAUNCH_GRACE_SECONDS`).
      - `timeout`: Elapsed time exceeds the level's `timeLimit`.
+     - `zapped`: Ball contacts an active (unpowered/unlinked or unpressed) electric `zapper` pad.
+4. **Onboarding & Contextual Tips**:
+   - **Tutorial Overlay** (`TutorialOverlay.tsx`): Optional, skippable, mobile-friendly 4-step coach card that auto-opens on first entry to Level 1 (`tutorialSeen`), and can be re-opened from `MainMenu` (`HOW TO PLAY`) or `HUD` (`?`).
+   - **Contextual Mechanic Tips**: Levels introducing a new mechanic display a one-time `NEW MECHANIC` tip card persisted in `seenTips` (`curve`, `pushable`, `button`, `zapper`, `mover`, `rotor`, `booster`, `portal`).
 
 ---
 
@@ -34,6 +38,8 @@ This document explains the core gameplay loop, controls, speed presets, block cl
 | Launch ball | Click **Roll!** | `Space` (`PLAYING` only) | Tap **Roll!** |
 | Restart level | Click **Restart** | `R` (`PLAYING` / `ROLLING`) | Tap **Restart** |
 | Switch speed preset | Click speed button | `1` – `4` (`PLAYING` only) | Tap speed button |
+| Toggle moving obstacles | Click **MOVERS** / copper `O` block | `M` | Tap **MOVERS** / copper `O` block |
+| Open tutorial | Click **?** / **HOW TO PLAY** | — | Tap **?** / **HOW TO PLAY** |
 | Stage select | Click menu button | `Escape` (when no modal is open) | Tap menu button |
 
 Shortcuts ignore key-repeat events, modifier combinations (`Ctrl`/`Meta`/`Alt`), and focused text inputs.
@@ -65,11 +71,20 @@ Ball colors are chosen so none overlap with golden removable blocks (`#FFD700`) 
 
 | Block Type | Dimensions | Appearance | Physics Collider | Interactive | Purpose |
 | --- | --- | --- | --- | :-: | --- |
-| `floor` | `0.95 × 0.95 × 0.95` | Green textured cube (`#3a8c3a`) | Fixed cuboid (`restitution: 0.15`, `friction: 0.04`) | No | Track supporting the ball |
-| `static` | `0.95 × 0.95 × 0.95` | Jade green cube (`#5a9c5a`) | Fixed cuboid (`restitution: 0.55`, `friction: 0.12`) | No | Boundary walls & guidance rails |
+| `floor` | `0.95 × 0.95 × 0.95` | Textured voxel cube (`voxelTextures.ts`) | Fixed cuboid (`restitution: 0.15`, `friction: 0.04`) | No | Track supporting the ball (multi-tier terraces & ramps) |
+| `static` | `0.95 × 0.95 × 0.95` | Textured wall / pillar cube | Fixed cuboid (`restitution: 0.55`, `friction: 0.12`) | No | Boundary walls, rails, arches & support pillars |
 | `removable` (Essential) | `0.95 × 0.95 × 0.95` | Glowing gold (`#FFD700`) with orange pulse | Fixed cuboid | Yes (tap/click) | Obstacles that must be cleared |
-| `removable` (Decoy) | `0.95 × 0.95 × 0.95` | Glowing gold (`#FFD700`) with orange pulse | Fixed cuboid | Yes (tap/click) | Optional blocks, traps, or guardrails; removing them wastes removals |
+| `removable` (Decoy) | `0.95 × 0.95 × 0.95` | Glowing gold (`#FFD700`) with orange pulse | Fixed cuboid | Yes (tap/click) | Fake branches, trap gates, or protective deflectors |
 | `shape: 'bumper'` | `1.42 × 0.95 × 0.22` | Angled jade green (`#4ade80`) | Fixed rotated cuboid (`restitution: 1.0`, combine rule `Max`) | No | 45° deflectors for crisp 90° turns |
+| `shape: 'curve'` | `R = 0.9`, 5 chords | Smooth quarter-circle copper wall | Fixed tangential cuboids | No | Smooth 90° corner turns |
+| `pushable` | `0.82 × 0.82 × 0.82` | Timber crate | Dynamic cuboid (`mass: 0.25 kg`, explicit collider) | Physics | Lightweight crate shoved aside by the `1.5 kg` ball |
+| `button` | Floor pad | Red star pressure pad | Distance sensor (`0.72m` XZ) | Roll over | Activates linked `gate`s and disables linked `zapper`s |
+| `gate` | `0.95 × 0.95 × 0.95` | Copper sliding barrier | Fixed cuboid (slides down when linked button pressed) | Linked | Blocks track until its linked `buttonId` triggers |
+| `zapper` | Floor pad | Electric hazard pad | Distance sensor (`0.62m` XZ) | Roll over | Triggers `zapped` fail unless disabled by linked button |
+| `mover` | `0.95 × 0.95 × 0.95` | Copper `O`-handle block | Kinematic position-based cuboid | Toggle (`M`/tap) | Sinusoidal sliding obstacle; free to pause/resume |
+| `rotor` | Custom `[w, h, d]` | Spinning copper motor blade | Kinematic rotation-based cuboid | Toggle (`M`) | 360° rotating blade; align and freeze with `MOVERS` |
+| `booster` | Floor pad | Directional emerald spring pad | Distance sensor (`0.58m` XZ) | Roll over | Applies launch velocity & optional vertical jump across gaps |
+| `portal` | Floor ring | Glowing linked warp ring | Distance sensor (`0.55m` XZ) | Roll over | Teleports ball to `targetPortalId` along `exitDirection` |
 | `finish` | Marker | Glowing emerald goal with flag | Distance check (`0.98m` XZ, `1.35m` Y) | No | Win trigger |
 
 ---
@@ -129,12 +144,22 @@ export function calculateStars(
 
 ---
 
-## 8. Overview of the 5 Levels
+## 8. Overview of All 15 Levels
 
-| Level | Name | Theme | Par Time | Time Limit | Optimal Removals | Total Removable | Mechanic Focus |
+| Level | Name | Theme | Par Time | Time Limit | Optimal | Total | Key Mechanics |
 | :-: | --- | --- | :-: | :-: | :-: | :-: | --- |
-| 1 | Twin Channels | Meadow | `6s` | `20s` | `1` | `8` | Straight corridor with parallel decoy lanes & overhead arch decoys |
-| 2 | The Grand Illusion | Meadow | `10s` | `30s` | `3` | `8` | Multi-turn track with floating decoy deflector & side branches |
-| 3 | The Covered Tunnel | Autumn | `12s` | `35s` | `1` | `5` | Hidden deflector beneath a solid roof; rotate camera to inspect |
-| 4 | Alpine Slopes | Snowy | `15s` | `40s` | `3` | `6` | Three-tier ramp descent with exact 90° deflectors & dead ends |
-| 5 | The Gauntlet | Volcanic | `10s` | `40s` | `5` | `11` | Gated volcanic corridor; all 5 central gates must be cleared |
+| 1 | Twin Channels | Meadow | `6s` | `20s` | `1` | `8` | Onboarding straight corridor with parallel decoy lanes |
+| 2 | The Grand Illusion | Meadow | `10s` | `30s` | `3` | `8` | `curve` turns with floating decoy deflector & side branches |
+| 3 | The Covered Tunnel | Autumn | `12s` | `35s` | `1` | `5` | Hidden deflector beneath roof + `pushable` crate |
+| 4 | Alpine Slopes | Snowy | `15s` | `40s` | `3` | `6` | Three-tier ramp descent + `button` & sliding copper `gate` |
+| 5 | The Gauntlet | Volcanic | `10s` | `40s` | `4` | `7` | `zapper` trap guarded by decoy deflector + `button` |
+| 6 | Copper Curves | Copper | `16s` | `40s` | `3` | `5` | Two-tier hairpin U-turn + `curve`, 2 `mover`s, `pushable` |
+| 7 | Clockwork Gates | Clockwork | `18s` | `44s` | `3` | `5` | 360° courtyard spiral + `rotor`, `button`, `gate`, `zapper` |
+| 8 | Mekorama Factory | Factory | `22s` | `48s` | `3` | `5` | Three-tier cascade + `curve`, `mover`, `rotor`, `button`, `gate`, `zapper`, `pushable` |
+| 9 | Spring Canyon | Meadow | `13s` | `36s` | `3` | `6` | 3 stepped floating islands + 2 `booster` jumps, `pushable` |
+| 10 | Warp Pipes | Copper | `13s` | `36s` | `3` | `6` | 3 elevated towers + 2 pairs of `portal` warp rings, `pushable` |
+| 11 | Autumn Mill | Autumn | `16s` | `40s` | `3` | `6` | 4-leg watermill snake + `mover`, `rotor`, speed `booster`, `pushable` |
+| 12 | Glacier Express | Snowy | `16s` | `40s` | `3` | `5` | Two snowy tiers + `booster` ski-jump, `button`, `gate` |
+| 13 | Magma Switchyard | Volcanic | `18s` | `42s` | `3` | `5` | Lava switchyard + `portal`, `button`, 2 `zapper`s, trap deflector |
+| 14 | Clockwork Spire | Clockwork | `18s` | `44s` | `3` | `5` | Spiral tower descent + `booster`, `mover`, `rotor`, `button`, `gate` |
+| 15 | Grand Diorama | Factory | `20s` | `48s` | `3` | `6` | 3-island finale combining every mechanic in the game |

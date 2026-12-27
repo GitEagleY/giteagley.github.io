@@ -47,7 +47,6 @@ Playable on desktop (mouse & keyboard) and mobile (touch), and installable as a 
 - [Testing & Quality Gates](#testing--quality-gates)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
-- [Changelog](#changelog)
 - [Security](#security)
 - [License](#license)
 - [Author](#author)
@@ -64,9 +63,13 @@ Unlike brute-force physics toys, every level is verified by a **headless Rapier 
 
 ## Key Features
 
+- **15 Multi-Tier 3D Levels** — Handcrafted Mekorama-inspired dioramas across 7 distinct visual themes (`meadow`, `autumn`, `snowy`, `volcanic`, `copper`, `clockwork`, `factory`), with ramps, stepped islands, arches, and support pillars.
+- **Mekorama Physics & Mechanics** — Smooth 90° curved turns (`curve`), pushable physics crates (`pushable`), red floor `button`s & sliding copper `gate`s, electric `zapper`s, kinematic `mover` sliders & spinning `rotor` blades with a free `MOVERS` pause toggle (`M`), spring `booster` jump pads, and paired `portal` warp rings.
+- **Procedural Textures & Voxel Decor** — `16×16` Mekorama-style pixel `CanvasTexture`s on every block and deterministic Google Dino-style voxel perimeter decor.
+- **Interactive Tutorial & Contextual Tips** — Optional, skippable, mobile-friendly 4-step coach overlay on first entry to Level 1 plus first-encounter `NEW MECHANIC` tip cards.
 - **Real-time 3D WASM Physics** — Powered by `@react-three/rapier` with Continuous Collision Detection (CCD) to prevent tunneling at high speeds.
 - **4 Distinct Speed Presets** — `Slow`, `Normal`, `Fast`, and wild `Chaos` ricochet mode, each with a unique ball color and tuned material physics (`restitution`, `friction`, damping).
-- **Retro Arcade CRT Interface** — Crisp `Press Start 2P` pixel typography, notched 8-bit pixel boxes, floating HUD counters, scanline CRT screens, and hand-crafted 8-bit SVG icons.
+- **Retro Arcade CRT Interface** — Crisp `Press Start 2P` pixel typography, notched 8-bit pixel boxes, floating HUD counters, scanline CRT screens, custom CRT error screens (`E-APP`, `E-3D`, `E-NET`, `E-GL`, `E-GL-NA`, `404.html`), and hand-crafted 8-bit SVG icons.
 - **Procedural Web Audio** — Zero external audio files; sound effects and victory fanfares are synthesized on demand with the native Web Audio API.
 - **Keyboard, Mouse & Touch Controls** — Full desktop arcade shortcuts (`Space`, `R`, `1–4`, `Escape`) alongside mobile-friendly `44px+` touch targets and orbit/pinch gestures.
 - **Installable PWA** — Web App Manifest, maskable/standard PNG icons, and production Service Worker (`public/sw.js`).
@@ -95,6 +98,8 @@ Unlike brute-force physics toys, every level is verified by a **headless Rapier 
 | Launch ball | Click **Roll!** | `Space` | Tap **Roll!** |
 | Restart level | Click **Restart** | `R` | Tap **Restart** |
 | Select speed preset | Click speed button | `1` / `2` / `3` / `4` | Tap speed button |
+| Toggle moving obstacles | Click **MOVERS** / copper `O` block | `M` | Tap **MOVERS** / copper `O` block |
+| Open tutorial | Click **?** / **HOW TO PLAY** | — | Tap **?** / **HOW TO PLAY** |
 | Return to stage select | Click menu button | `Escape` | Tap menu button |
 
 ### Speed Presets
@@ -122,13 +127,23 @@ Unlike brute-force physics toys, every level is verified by a **headless Rapier 
 
 Not every golden block should be removed — guardrails, dead-end traps, and decoy blocks reward careful deduction:
 
-| # | Name | Theme | Par Time | Time Limit | Optimal Removals | Total Removable | Core Mechanic |
+| # | Name | Theme | Par Time | Time Limit | Optimal | Total | Key Mechanics |
 | :-: | --- | --- | :-: | :-: | :-: | :-: | --- |
-| 1 | **Twin Channels** | Meadow | `6s` | `20s` | `1` | `8` | Straight corridor with parallel decoy lanes & overhead arch decoys |
-| 2 | **The Grand Illusion** | Meadow | `10s` | `30s` | `3` | `8` | Multi-turn track with floating decoy deflector & side branches |
-| 3 | **The Covered Tunnel** | Autumn | `12s` | `35s` | `1` | `5` | Hidden deflector beneath a solid roof; rotate camera to inspect |
-| 4 | **Alpine Slopes** | Snowy | `15s` | `40s` | `3` | `6` | Three-tier ramp descent with exact 90° deflectors & dead ends |
-| 5 | **The Gauntlet** | Volcanic | `10s` | `40s` | `5` | `11` | Gated volcanic corridor; all 5 central gates must be cleared |
+| 1 | **Twin Channels** | Meadow | `6s` | `20s` | `1` | `8` | Onboarding straight corridor with parallel decoy lanes |
+| 2 | **The Grand Illusion** | Meadow | `10s` | `30s` | `3` | `8` | `curve` turns with floating decoy deflector & side branches |
+| 3 | **The Covered Tunnel** | Autumn | `12s` | `35s` | `1` | `5` | Hidden deflector beneath roof + `pushable` crate |
+| 4 | **Alpine Slopes** | Snowy | `15s` | `40s` | `3` | `6` | Three-tier ramp descent + `button` & sliding copper `gate` |
+| 5 | **The Gauntlet** | Volcanic | `10s` | `40s` | `4` | `7` | `zapper` trap guarded by decoy deflector + `button` |
+| 6 | **Copper Curves** | Copper | `16s` | `40s` | `3` | `5` | Two-tier hairpin U-turn + `curve`, 2 `mover`s, `pushable` |
+| 7 | **Clockwork Gates** | Clockwork | `18s` | `44s` | `3` | `5` | 360° courtyard spiral + `rotor`, `button`, `gate`, `zapper` |
+| 8 | **Mekorama Factory** | Factory | `22s` | `48s` | `3` | `5` | Three-tier cascade + `curve`, `mover`, `rotor`, `button`, `gate`, `zapper`, `pushable` |
+| 9 | **Spring Canyon** | Meadow | `13s` | `36s` | `3` | `6` | 3 stepped floating islands + 2 `booster` jumps, `pushable` |
+| 10 | **Warp Pipes** | Copper | `13s` | `36s` | `3` | `6` | 3 elevated towers + 2 pairs of `portal` warp rings, `pushable` |
+| 11 | **Autumn Mill** | Autumn | `16s` | `40s` | `3` | `6` | 4-leg watermill snake + `mover`, `rotor`, speed `booster`, `pushable` |
+| 12 | **Glacier Express** | Snowy | `16s` | `40s` | `3` | `5` | Two snowy tiers + `booster` ski-jump, `button`, `gate` |
+| 13 | **Magma Switchyard** | Volcanic | `18s` | `42s` | `3` | `5` | Lava switchyard + `portal`, `button`, 2 `zapper`s, trap deflector |
+| 14 | **Clockwork Spire** | Clockwork | `18s` | `44s` | `3` | `5` | Spiral tower descent + `booster`, `mover`, `rotor`, `button`, `gate` |
+| 15 | **Grand Diorama** | Factory | `20s` | `48s` | `3` | `6` | 3-island finale combining every mechanic in the game |
 
 ---
 
@@ -146,7 +161,7 @@ stateDiagram-v2
     PLAYING --> ROLLING: Roll! (Space)
     ROLLING --> PLAYING: Restart (R)
     ROLLING --> WIN: Reach Finish
-    ROLLING --> FAIL: fell / stuck / timeout
+    ROLLING --> FAIL: fell / stuck / timeout / zapped
     WIN --> PLAYING: Next Level / Retry
     WIN --> LEVEL_SELECT: Stages
     FAIL --> PLAYING: Retry (R)
@@ -166,6 +181,7 @@ voxel-rolling/
 │   ├── game-mechanics.md           # Gameplay loop, math, speeds & level design
 │   ├── code-principles.md          # DRY, KISS & SOLID applied to the codebase
 │   ├── contributing.md             # Level creation & physics solvability guide
+│   ├── level-design-rules.md       # Formal 3D OBB, clearance & complexity rules
 │   └── deployment.md               # GitHub Pages & Actions workflow guide
 ├── public/                         # Static assets, SEO & PWA files
 │   ├── manifest.webmanifest        # Installable PWA manifest
@@ -182,32 +198,33 @@ voxel-rolling/
 │   ├── audio/
 │   │   └── audioManager.ts         # Procedural Web Audio synthesizer
 │   ├── components/
-│   │   ├── game/                   # 3D R3F scene (Scene, Level, Ball, VoxelBlock, FinishLine)
-│   │   ├── hud/                    # Floating arcade HUD (HUD, RollButton, StarDisplay)
-│   │   └── ui/                     # Screens & modals (MainMenu, LevelSelect, Win, Fail, Icons)
+│   │   ├── game/                   # 3D R3F scene (Scene, Level, Ball, VoxelBlock, MekoramaMechanics, LevelDecor, voxelTextures, FinishLine)
+│   │   ├── hud/                    # Floating arcade HUD (HUD, RollButton, StarDisplay, TutorialOverlay)
+│   │   └── ui/                     # Screens & modals (MainMenu, LevelSelect, Win, Fail, ErrorScreen, ErrorIllustrations, Icons)
 │   ├── hooks/
-│   │   ├── useArcadeControls.ts    # Space / R / 1-4 / Esc shortcuts (+ tests)
+│   │   ├── useArcadeControls.ts    # Space / R / M / 1-4 / Esc shortcuts (+ tests)
 │   │   ├── useFocusTrap.ts         # Accessible modal focus trapping (+ tests)
 │   │   └── useStarRating.ts        # Deterministic star calculation (+ tests)
 │   ├── levels/
 │   │   ├── index.ts                # Level registry (LEVELS, getLevel, getNextLevelId)
 │   │   ├── types.ts                # LevelData & BlockDefinition interfaces
-│   │   ├── level1.ts – level5.ts   # Level definitions with optimal solutions
-│   │   ├── levels.test.ts          # Static geometry & schema validation tests
-│   │   └── levels.physics.test.ts  # Headless Rapier solvability tests
+│   │   ├── level1.ts – level15.ts  # 15 multi-tier level definitions with optimal solutions
+│   │   ├── levelRules.ts           # 3D OBB SAT, swept clearances & complexity validator
+│   │   ├── levels.test.ts          # Static geometry, levelRules & silhouette tests
+│   │   └── levels.physics.test.ts  # Headless Rapier solvability & trap tests
 │   ├── physics/
-│   │   ├── physicsConfig.ts        # Shared physics constants, materials & RunTracker
+│   │   ├── physicsConfig.ts        # Shared physics constants, materials, curves, movers & RunTracker
 │   │   ├── physicsConfig.test.ts   # Unit tests for physics config
+│   │   ├── obstacles.physics.test.ts # Isolated Rapier tests per obstacle type
 │   │   └── simulateLevel.ts        # Headless Rapier simulator for CI verification
 │   ├── store/
-│   │   ├── gameStore.ts            # Ephemeral phase, timer, speed & removed blocks
-│   │   ├── progressStore.ts        # Persisted unlocked levels & best stars
+│   │   ├── gameStore.ts            # Ephemeral phase, timer, movers toggle, speed & removed blocks
+│   │   ├── progressStore.ts        # Persisted unlocks, best stars, tutorialSeen & seenTips
 │   │   └── audioStore.ts           # Persisted volume & mute settings
 │   └── utils/
 │       ├── constants.ts            # Shared gameplay & storage constants
+│       ├── errorHelpers.ts         # Error formatting & chunk-load detection (+ tests)
 │       └── logger.ts               # Lightweight namespaced logger
-├── CHANGELOG.md
-├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── SECURITY.md
@@ -293,12 +310,13 @@ Every push and pull request targeting `main` runs the full CI pipeline in [`.git
 
 1. `npm run lint` — fast `oxlint` check
 2. `npm run typecheck` & `npm run typecheck:tests` — strict TypeScript checks
-3. `npm test -- --run` — Vitest suite covering:
+3. `npm test -- --run` — Vitest suite (**12 test files, 314 tests**) covering:
    - Zustand store transitions & `localStorage` sanitization (`src/store.test.ts`)
-   - Hooks: `useArcadeControls`, `useFocusTrap`, `useStarRating`
-   - Physics config & calculations (`src/physics/physicsConfig.test.ts`)
-   - Static level schema validation (`src/levels/levels.test.ts`)
-   - **Headless Rapier physics solvability** for all 5 levels across every speed preset (`src/levels/levels.physics.test.ts`)
+   - Hooks & UI: `useArcadeControls`, `useFocusTrap`, `useStarRating`, `TutorialOverlay`, `ErrorScreen`, `errorHelpers`
+   - Procedural decor determinism (`src/components/game/decorGenerator.test.ts`)
+   - Physics config & isolated obstacle tests (`src/physics/physicsConfig.test.ts`, `src/physics/obstacles.physics.test.ts`)
+   - Static schema, `levelRules` 3D OBB/verticality/complexity & silhouette uniqueness (`src/levels/levels.test.ts`)
+   - **Headless Rapier physics solvability** for all 15 levels across every speed preset (`src/levels/levels.physics.test.ts`)
 4. `npm run build:only` — production Vite build
 5. **Deploy to GitHub Pages** — runs only on `main` pushes and manual `workflow_dispatch`
 
@@ -314,6 +332,7 @@ Comprehensive guides live in [`docs/`](docs/README.md):
 | [Game Mechanics & Level Design](docs/game-mechanics.md) | Core loop, block types, deflection math, speed presets & star criteria |
 | [Clean Code Principles](docs/code-principles.md) | How DRY, KISS, and SOLID are applied across the repository |
 | [Creating & Contributing Levels](docs/contributing.md) | `LevelData` contract, bumper geometry rules & physics verification |
+| [Level Design & Validation Rules](docs/level-design-rules.md) | Formal 3D OBB zero-overlap, clearance & complexity rules |
 | [Deployment Guide](docs/deployment.md) | GitHub Pages configuration and CI/CD pipeline breakdown |
 
 ---
@@ -322,13 +341,7 @@ Comprehensive guides live in [`docs/`](docs/README.md):
 
 Contributions are welcome — especially new puzzle levels, accessibility improvements, and physics tests!
 
-Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) before opening a pull request. For level design specifics, see [`docs/contributing.md`](docs/contributing.md).
-
----
-
-## Changelog
-
-See [`CHANGELOG.md`](CHANGELOG.md) for a history of notable changes and improvements.
+Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request. For level design specifics, see [`docs/contributing.md`](docs/contributing.md).
 
 ---
 

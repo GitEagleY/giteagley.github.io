@@ -11,8 +11,21 @@ For general repository workflow, PR guidelines, and Commit Message conventions, 
 Every level exports a default object conforming to `LevelData` (`src/levels/types.ts`):
 
 ```typescript
-export type BlockType = 'static' | 'removable' | 'floor';
-export type BlockShape = 'cube' | 'bumper';
+export type BlockType =
+  | 'static'
+  | 'removable'
+  | 'floor'
+  | 'button'
+  | 'gate'
+  | 'zapper'
+  | 'mover'
+  | 'rotor'
+  | 'pushable'
+  | 'booster'
+  | 'portal';
+
+/** Collider/mesh shape: a regular voxel cube, thin 45° deflector, or smooth 90° curve. */
+export type BlockShape = 'cube' | 'bumper' | 'curve';
 export type Position3D = [number, number, number];
 
 export interface BlockDefinition {
@@ -24,24 +37,35 @@ export interface BlockDefinition {
   type: BlockType;
   shape?: BlockShape;
   color?: string;
+  buttonId?: string;
+  controlledBy?: string;
+  moveOffset?: Position3D;
+  moveSpeed?: number;
+  movePhase?: number;
+  size?: Position3D;
+  curveRadius?: number;
+  boostDirection?: Position3D;
+  boostSpeed?: number;
+  boostUp?: number;
+  portalId?: string;
+  targetPortalId?: string;
+  exitDirection?: Position3D;
+  portalColor?: string;
 }
 
 export interface LevelData {
   id: number;
   name: string;
   theme: string;
-  /** Time (s) under which the time criterion for 3 stars is met. */
   parTime: number;
-  /** Number of removals of the intended solution. */
   optimalRemovals: number;
-  /** IDs of the removable blocks forming the intended optimal solution. */
   solution: string[];
+  solutionObstaclesMoving?: boolean;
+  mechanicTip?: MechanicTip;
   ballStart: Position3D;
   finishPosition: Position3D;
   blocks: BlockDefinition[];
-  /** Hard limit (s) of one run; exceeding it fails the level. */
   timeLimit: number;
-  /** Normalized direction vector for ball launch. */
   launchDirection: Position3D;
   description: string;
 }
@@ -90,6 +114,7 @@ npm test -- --run
 npm run build
 ```
 
-What the level tests verify:
-- **`src/levels/levels.test.ts`**: Unique IDs, unique positions, normalized `launchDirection`, floor under finish, `0 < parTime < 60`, `timeLimit > parTime`, and valid `solution` referencing removable blocks.
-- **`src/levels/levels.physics.test.ts`**: Runs `simulateLevel()` with real headless Rapier WASM across `Slow`, `Normal`, `Fast`, and `Chaos` presets (using 8 deterministic seeds for Chaos).
+What the level & physics tests verify:
+- **`src/levels/levels.test.ts`**: Unique IDs, unique positions, normalized `launchDirection`, floor under finish, `0 < parTime < 60`, `timeLimit > parTime`, valid `solution`, `validateLevelRules(level)` (zero 3D OBB overlaps, swept clearances, pad support, verticality, `>= 3` redirects on Levels 6+, no stacked overhead decoys), and cross-level silhouette uniqueness for Levels 6–15.
+- **`src/physics/obstacles.physics.test.ts`**: Isolated Rapier WASM tests for every obstacle mechanic (`curve`, `pushable`, `button`/`gate`, `zapper`, `mover`, `rotor`, `booster`, `portal`).
+- **`src/levels/levels.physics.test.ts`**: Runs `simulateLevel()` with real headless Rapier WASM across `Slow`, `Normal` (`<= parTime`), `Fast`, and `Chaos` presets, verifies 0-removal unsolvability, signature mechanic engagement, and decoy-deflector trap failure on Levels 5, 13, and 15.

@@ -12,13 +12,14 @@ Voxel Rolling is a client-side reactive 3D puzzle game combining **React 19**, *
 flowchart TB
     Root["React 19 Root (main.tsx)<br/>AppErrorBoundary + Service Worker"] --> App["App.tsx<br/>Screen Router + Lazy Scene"]
 
-    App --> UI["UI & Overlay Layer<br/>MainMenu · LevelSelect · HUD · WinScreen · FailScreen"]
+    App --> UI["UI & Overlay Layer<br/>MainMenu · LevelSelect · HUD · TutorialOverlay · Win · Fail · ErrorScreen"]
     App --> Boundary["CanvasErrorBoundary"]
-    Boundary --> Scene["Lazy 3D Viewport (Scene.tsx)<br/>R3F Canvas + OrbitControls + Lighting"]
+    Boundary --> Scene["Lazy 3D Viewport (Scene.tsx)<br/>R3F Canvas + OrbitControls + Lighting + LevelDecor"]
 
     Scene --> Physics["Rapier Physics World<br/>(Physics key={level.id} paused={!active})"]
-    Physics --> Ball["Ball (dynamic + CCD)"]
-    Physics --> Blocks["VoxelBlock (fixed cube / angled bumper)"]
+    Physics --> Ball["Ball (dynamic + CCD + explicit BallCollider)"]
+    Physics --> Blocks["VoxelBlock (cube / bumper / curve + voxelTextures)"]
+    Physics --> Mechanics["MekoramaMechanics<br/>(mover · rotor · gate · button · zapper · pushable · booster · portal)"]
     Physics --> Finish["FinishLine (goal marker)"]
 
     UI <--> Stores["Zustand Stores<br/>gameStore · progressStore · audioStore"]
@@ -53,15 +54,19 @@ flowchart TB
 - `OrbitControls` disables panning (`enablePan={false}`), clamps zoom (`minDistance={6}`, `maxDistance={35}`), enables damping (`0.08`), and maps `touches={{ ONE: 0, TWO: 2 }}` for one-finger orbit and two-finger pinch zoom.
 
 ### Resilience & Error Recovery
-- **`AppErrorBoundary`** (`src/main.tsx`): Catches fatal React errors with a retro pixel-styled reload screen.
-- **`CanvasErrorBoundary`** (`src/App.tsx`): Catches 3D renderer crashes and lets the user retry the WebGL scene (`canvasKey` increment) or return to the menu.
-- **WebGL Context Recovery** (`src/components/game/Scene.tsx`): Listens for `webglcontextlost` and `webglcontextrestored`, displaying an assertive `role="alert"` notice while paused.
+- **Shared CRT Error Screens** (`src/components/ui/ErrorScreen.tsx` & `ErrorIllustrations.tsx`): Retro-arcade styled error views with 8-bit SVG art and clear recovery actions.
+- **`AppErrorBoundary`** (`src/main.tsx`): Catches fatal React errors (`E-APP`).
+- **`CanvasErrorBoundary`** (`src/App.tsx`): Catches 3D renderer crashes (`E-3D`) and chunk-load network errors (`E-NET`), letting the user retry the WebGL scene (`canvasKey` increment) or return to the menu.
+- **WebGL Context Recovery** (`src/components/game/Scene.tsx`): Listens for `webglcontextlost` (`E-GL`) / unavailable WebGL (`E-GL-NA`) and `webglcontextrestored`, displaying recovery controls while paused.
+- **Custom 404 Page** (`public/404.html`): Matches the retro-arcade CRT aesthetic for missing routes.
 
 ---
 
 ## 3. Physics Simulation (Rapier WASM)
 
-- **Single Source of Truth (`src/physics/physicsConfig.ts`)**: All constants (`BALL_MASS`, `FIXED_TIMESTEP`, `WIN_RADIUS`, `WIN_HEIGHT`, `STUCK_SPEED`, `STUCK_SECONDS`, `LAUNCH_GRACE_SECONDS`), visual/collider sizes (`CUBE_SIZE`, `BUMPER_SIZE`), ball colors & materials, launch velocity math, Chaos ricochet math, and `RunTracker` are shared between the live game and the headless test runner (`src/physics/simulateLevel.ts`).
+- **Single Source of Truth (`src/physics/physicsConfig.ts`)**: All constants (`BALL_MASS`, `PUSHABLE_MASS`, `FIXED_TIMESTEP`, `WIN_RADIUS`, `WIN_HEIGHT`, `STUCK_SPEED`, `STUCK_SECONDS`, `LAUNCH_GRACE_SECONDS`), visual/collider sizes, curve segments (`getCurveSegments`), kinematic helpers (`computeMoverPosition`, `computeRotorAngle`), trigger/pad evaluators (`checkMechanicTriggers`, `evaluateSpecialPads`), ball colors & materials, Chaos ricochet math, and `RunTracker` are shared between the live game and the headless test runner (`src/physics/simulateLevel.ts`).
+- **Explicit Collider Mass Parity**: Both `Ball.tsx` and `PushableBlock` (`MekoramaMechanics.tsx`) use `colliders={false}` with explicit `<BallCollider mass={BALL_MASS} />` (`1.5 kg`) and `<CuboidCollider mass={PUSHABLE_MASS} />` (`0.25 kg`) so live Rapier physics match headless simulation 1:1.
+- **Formal Level Rules & Isolated Obstacle Tests**: `src/levels/levelRules.ts` enforces zero 3D OBB SAT overlap, swept `mover` and `rotor` clearance, pad support, valid button/portal links, multi-tier verticality, and complexity rules; `src/physics/obstacles.physics.test.ts` tests every obstacle mechanic in isolation.
 - **Isolated Physics Worlds**: `<Physics key={level.id}>` cleanly tears down and recreates colliders when switching levels.
 - **Continuous Collision Detection (CCD)**: Enabled on the dynamic ball (`ccd={true}`) to eliminate tunneling through thin deflectors or walls.
 - **Dynamic Materials**:
@@ -78,8 +83,8 @@ State is partitioned into three focused stores:
 
 | Store | File | Persisted | Storage Key | Responsibility |
 | --- | --- | :-: | --- | --- |
-| `useGameStore` | `src/store/gameStore.ts` | No | — | Game phase (`MENU` → `LEVEL_SELECT` → `PLAYING` → `ROLLING` → `WIN` / `FAIL`), `currentLevelId`, `removedBlockIds`, `elapsedTime`, `ballSpeed`, `failReason` |
-| `useProgressStore` | `src/store/progressStore.ts` | Yes | `voxelRollingSave` | Unlocked level IDs and personal-best star ratings (`0–3`), validated on rehydration via `sanitizeProgress()` |
+| `useGameStore` | `src/store/gameStore.ts` | No | — | Game phase (`MENU` → `LEVEL_SELECT` → `PLAYING` → `ROLLING` → `WIN` / `FAIL`), `currentLevelId`, `removedBlockIds`, `activatedButtonIds`, `obstaclesMoving`, `tutorialOpen`, `elapsedTime`, `ballSpeed`, `failReason` (`fell` \| `stuck` \| `timeout` \| `zapped`) |
+| `useProgressStore` | `src/store/progressStore.ts` | Yes | `voxelRollingSave` | Unlocked level IDs, personal-best star ratings (`0–3`), `tutorialSeen`, and `seenTips`, validated on rehydration via `sanitizeProgress()` |
 | `useAudioStore` | `src/store/audioStore.ts` | Yes | `voxelRollingAudio` | `musicVolume`, `sfxVolume` (clamped `0..1`), and `muted` flag |
 
 Guard checks inside `gameStore` actions ensure invalid phase transitions (e.g., `startRoll` outside `PLAYING`, `finishRun` outside `ROLLING`, `removeBlock` during `ROLLING`) are safely ignored.
@@ -92,7 +97,7 @@ Guard checks inside `gameStore` actions ensure invalid phase transitions (e.g., 
   - Arcade cabinet CSS custom properties (`--arc-bg`, `--arc-panel`, `--arc-border`, `--arc-gold`, `--arc-green`, `--arc-red`).
   - `Press Start 2P` pixel typography (`font-pixel`), crisp pixel text shadows, and notched 8-bit borders via stepped `box-shadow` (`.pixel-box`, `.pixel-box-gold`, `.pixel-box-red`, `.pixel-btn*`) with no rounded corners.
   - CRT scanline overlay styling on `MainMenu` and `LevelSelect`, floating Pac-Man style counters in `HUD`, and crisp 8-bit pixel SVG icons (`Icons.tsx`, `StarDisplay.tsx`).
-- **Keyboard Controls (`src/hooks/useArcadeControls.ts`)**: Global listener supporting `Space` (Roll), `R` (Restart), `1–4` (Speed presets), and `Escape` (Stage Select), ignoring held repeats, modifier combos, and form inputs.
+- **Keyboard Controls (`src/hooks/useArcadeControls.ts`)**: Global listener supporting `Space` (Roll), `R` (Restart), `M` (Toggle Movers), `1–4` (Speed presets), and `Escape` (Close tutorial / Stage Select), ignoring held repeats, modifier combos, and form inputs.
 - **Accessibility**:
   - `useFocusTrap` (`src/hooks/useFocusTrap.ts`) traps keyboard focus inside `WinScreen`/`FailScreen` modals and restores focus on close.
   - Screen-reader labels on the 3D canvas, live error alerts, hidden decorative SVGs, `inert` background layers, `focus-visible` gold outlines, and viewport zoom enabled.
