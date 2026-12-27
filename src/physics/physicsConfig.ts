@@ -14,7 +14,7 @@ export interface Vec3 {
 }
 
 export type Rng = () => number;
-export type RunOutcome = 'WIN' | 'fell' | 'stuck' | 'timeout';
+export type RunOutcome = 'WIN' | 'fell' | 'stuck' | 'timeout' | 'zapped';
 
 /** Speeds at or above this value enable the "Chaos" ricochet mode. */
 export const CHAOS_SPEED_THRESHOLD = 13;
@@ -35,9 +35,132 @@ export const LAUNCH_GRACE_SECONDS = 0.8;
 /** Visual/collider sizes. */
 export const CUBE_SIZE: Position3D = [0.95, 0.95, 0.95];
 export const BUMPER_SIZE: Position3D = [1.42, 0.95, 0.22];
+export const PUSHABLE_SIZE: Position3D = [0.82, 0.82, 0.82];
+export const ROTOR_DEFAULT_SIZE: Position3D = [2.2, 0.72, 0.28];
+
+/** Dynamic pushable crate physics tuning (lightweight enough for the 1.5 kg sphere to shove). */
+export const PUSHABLE_MASS = 0.45;
+export const PUSHABLE_FRICTION = 0.14;
+export const PUSHABLE_RESTITUTION = 0.35;
+export const PUSHABLE_LINEAR_DAMPING = 0.55;
+export const PUSHABLE_ANGULAR_DAMPING = 0.85;
+
+/** Proximity radii for floor pressure buttons and electric zappers. */
+export const BUTTON_TRIGGER_RADIUS = 0.72;
+export const BUTTON_TRIGGER_HEIGHT = 1.25;
+export const ZAPPER_HIT_RADIUS = 0.62;
+export const ZAPPER_HIT_HEIGHT = 0.95;
+
+export const CURVE_SEGMENTS = 5;
+export const CURVE_DEFAULT_RADIUS = 1.15;
+export const CURVE_THICKNESS = 0.24;
+export const CURVE_HEIGHT = 0.95;
+
+export interface CurveSegment {
+  /** Local offset relative to the curve block's position (before block.rotation). */
+  localPosition: Position3D;
+  /** Local Y rotation in radians (before block.rotation). */
+  localRotationY: number;
+  /** Full box dimensions [thickness, height, chordLength]. */
+  size: Position3D;
+}
+
+/**
+ * Generates smooth tangential cuboid chords forming a 90° quarter-circle outer wall
+ * spanning θ ∈ [0, π/2] in the local +X/+Z quadrant. Shared between live Rapier
+ * CuboidColliders and the headless simulator.
+ */
+export function getCurveSegments(radius = CURVE_DEFAULT_RADIUS): CurveSegment[] {
+  const step = Math.PI / (2 * CURVE_SEGMENTS);
+  const chordLen = 2 * radius * Math.sin(step / 2) + 0.08;
+  const segments: CurveSegment[] = [];
+  for (let i = 0; i < CURVE_SEGMENTS; i++) {
+    const theta = (i + 0.5) * step;
+    segments.push({
+      localPosition: [radius * Math.cos(theta), 0, radius * Math.sin(theta)],
+      localRotationY: -theta,
+      size: [CURVE_THICKNESS, CURVE_HEIGHT, chordLen],
+    });
+  }
+  return segments;
+}
+
+/**
+ * Smooth sinusoidal travel for kinematic copper sliders.
+ * At moverTime = 0 and movePhase = 0, sits at base position; moves to base + moveOffset.
+ */
+export function computeMoverPosition(block: BlockDefinition, moverTime: number): Position3D {
+  const [bx, by, bz] = block.position;
+  const [ox, oy, oz] = block.moveOffset ?? [0, 0, 0];
+  const speed = block.moveSpeed ?? 1.8;
+  const phase = block.movePhase ?? 0;
+  const factor = 0.5 * (1 - Math.cos(moverTime * speed + phase));
+  return [bx + ox * factor, by + oy * factor, bz + oz * factor];
+}
+
+/** Deterministic Y rotation angle for spinning kinematic motor rotors. */
+export function computeRotorAngle(block: BlockDefinition, moverTime: number): number {
+  const baseY = block.rotation?.[1] ?? 0;
+  const speed = block.moveSpeed ?? 1.6;
+  const phase = block.movePhase ?? 0;
+  return baseY + phase + moverTime * speed;
+}
+
+export interface MechanicTriggerResult {
+  newlyActivatedButtons: string[];
+  zapped: boolean;
+}
+
+/**
+ * Checks whether the ball has pressed any unactivated floor pressure button
+ * or touched an active electric zapper. Shared between Ball.tsx and simulateLevel.ts.
+ */
+export function checkMechanicTriggers(
+  pos: Vec3,
+  blocks: readonly BlockDefinition[],
+  activatedButtons: ReadonlySet<string>
+): MechanicTriggerResult {
+  const newlyActivatedButtons: string[] = [];
+  let zapped = false;
+
+  for (const block of blocks) {
+    if (block.type === 'button' && block.buttonId) {
+      if (activatedButtons.has(block.buttonId)) continue;
+      const dx = pos.x - block.position[0];
+      const dz = pos.z - block.position[2];
+      const dy = Math.abs(pos.y - block.position[1]);
+      if (Math.hypot(dx, dz) < BUTTON_TRIGGER_RADIUS && dy < BUTTON_TRIGGER_HEIGHT) {
+        newlyActivatedButtons.push(block.buttonId);
+      }
+    }
+  }
+
+  // Evaluate zappers against both previously and newly activated buttons
+  for (const block of blocks) {
+    if (block.type !== 'zapper') continue;
+    const disabled =
+      block.controlledBy !== undefined &&
+      (activatedButtons.has(block.controlledBy) || newlyActivatedButtons.includes(block.controlledBy));
+    if (disabled) continue;
+
+    const dx = pos.x - block.position[0];
+    const dz = pos.z - block.position[2];
+    const dy = Math.abs(pos.y - block.position[1]);
+    if (Math.hypot(dx, dz) < ZAPPER_HIT_RADIUS && dy < ZAPPER_HIT_HEIGHT) {
+      zapped = true;
+      break;
+    }
+  }
+
+  return { newlyActivatedButtons, zapped };
+}
 
 export function getBlockSize(block: BlockDefinition): Position3D {
-  return block.shape === 'bumper' ? BUMPER_SIZE : CUBE_SIZE;
+  if (block.size) return block.size;
+  if (block.shape === 'bumper') return BUMPER_SIZE;
+  if (block.type === 'pushable') return PUSHABLE_SIZE;
+  if (block.type === 'rotor') return ROTOR_DEFAULT_SIZE;
+  return CUBE_SIZE;
 }
 
 export function getBlockHalfExtents(block: BlockDefinition): Position3D {
@@ -132,8 +255,12 @@ export interface BlockMaterial {
 
 export function getBlockMaterial(block: BlockDefinition, speed: number): BlockMaterial {
   const bumper = block.shape === 'bumper';
+  const curve = block.shape === 'curve';
   const floor = block.type === 'floor';
   const chaos = isChaosSpeed(speed);
+  if (curve) {
+    return { restitution: 0.92, friction: 0, useMaxRestitution: true };
+  }
   const restitution = bumper ? 1.0 : chaos ? (floor ? 0.75 : 0.96) : floor ? 0.15 : 0.55;
   const friction = bumper ? 0 : floor ? 0.04 : 0.12;
   return { restitution, friction, useMaxRestitution: bumper };
