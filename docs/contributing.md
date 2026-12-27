@@ -2,7 +2,7 @@
 
 This guide explains how to design, register, and verify new solvable levels for **Voxel Rolling**.
 
-For general repository workflow, PR guidelines, and Commit Message conventions, see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+For general repository workflow, PR guidelines, and Commit Message conventions, see [`CONTRIBUTING.md`](../CONTRIBUTING.md). For strict zero-overlap formulas, chamber clearances, and complexity laws, see [`docs/level-design-rules.md`](level-design-rules.md).
 
 ---
 

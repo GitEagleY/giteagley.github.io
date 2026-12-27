@@ -12,6 +12,7 @@ Welcome to the technical documentation for **Voxel Rolling**, a retro arcade 3D 
 | [Game Mechanics & Level Design](game-mechanics.md) | Core gameplay loop, controls & keyboard shortcuts, speed presets & Chaos mode, block classification, 90° deflection math, star rating rules, and Levels 1–5 overview |
 | [Clean Code Principles](code-principles.md) | How DRY, KISS, and SOLID principles are applied across components, hooks, stores, physics, and the retro arcade CRT design system |
 | [Creating & Contributing Levels](contributing.md) | `LevelData` contract, bumper geometry & solvability rules, registering levels, and running static + headless Rapier tests |
+| [Level Design & Validation Rules](level-design-rules.md) | Formal zero-overlap formulas, mover/rotor chamber clearances, non-straight complexity laws & checklist |
 | [Deployment Guide](deployment.md) | GitHub Pages configuration, repository permissions, and the full GitHub Actions CI/CD workflow |
 
 ---
