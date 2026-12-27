@@ -126,7 +126,7 @@ export function Scene({ level, active, onBackToMenu }: SceneProps) {
       >
         <color attach="background" args={['#050807']} />
         <fog attach="fog" args={['#050807', 25, 70]} />
-        <Stars radius={70} depth={40} count={600} factor={3} saturation={0} fade speed={0.6} />
+        <Stars radius={70} depth={40} count={450} factor={3} saturation={0} fade speed={0.6} />
         <ambientLight intensity={0.85} />
         <directionalLight
           position={[12, 18, 12]}
@@ -134,6 +134,12 @@ export function Scene({ level, active, onBackToMenu }: SceneProps) {
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-bias={-0.0001}
+          shadow-camera-left={-16}
+          shadow-camera-right={16}
+          shadow-camera-top={16}
+          shadow-camera-bottom={-16}
+          shadow-camera-near={2}
+          shadow-camera-far={50}
         />
         <hemisphereLight args={['#86efac', '#064e3b', 0.65]} />
 

@@ -1,10 +1,11 @@
-import { useRef, useState, useCallback, useMemo, memo } from 'react';
+import { useRef, useState, useCallback, useMemo, useEffect, memo } from 'react';
 import { RigidBody, CoefficientCombineRule } from '@react-three/rapier';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { BlockDefinition } from '../../levels/types';
 import { getBlockMaterial, getBlockSize } from '../../physics/physicsConfig';
 import { getVoxelTexture, type VoxelTextureKind } from './voxelTextures';
+import { getSharedBoxGeometry, getSharedStandardMaterial } from './sharedAssets';
 import { useGameStore } from '../../store/gameStore';
 import { useAudioStore } from '../../store/audioStore';
 import { audioManager } from '../../audio/audioManager';
@@ -40,7 +41,7 @@ function getDefaultColor(type: BlockDefinition['type']): string {
 const StaticVoxelBlock = memo(function StaticVoxelBlock({ block, theme = 'meadow' }: VoxelBlockProps) {
   const ballSpeed = useGameStore((s) => s.ballSpeed);
   const isBumper = block.shape === 'bumper';
-  const size = getBlockSize(block);
+  const [sx, sy, sz] = getBlockSize(block);
   const mat = getBlockMaterial(block, ballSpeed);
   const baseColor = block.color ?? getDefaultColor(block.type);
   const textureKind: VoxelTextureKind = isBumper
@@ -48,9 +49,22 @@ const StaticVoxelBlock = memo(function StaticVoxelBlock({ block, theme = 'meadow
     : block.type === 'floor'
       ? 'floor'
       : 'static';
-  const texture = useMemo(
-    () => getVoxelTexture(textureKind, baseColor, theme),
-    [textureKind, baseColor, theme]
+  const geometry = useMemo(
+    () => getSharedBoxGeometry(sx, sy, sz),
+    [sx, sy, sz]
+  );
+  const material = useMemo(
+    () =>
+      getSharedStandardMaterial({
+        kind: textureKind,
+        color: baseColor,
+        theme,
+        emissive: isBumper ? '#10b981' : '#000000',
+        emissiveIntensity: isBumper ? 0.16 : 0,
+        metalness: isBumper ? 0.42 : 0.08,
+        roughness: isBumper ? 0.42 : 0.78,
+      }),
+    [textureKind, baseColor, theme, isBumper]
   );
 
   return (
@@ -63,17 +77,12 @@ const StaticVoxelBlock = memo(function StaticVoxelBlock({ block, theme = 'meadow
       restitutionCombineRule={mat.useMaxRestitution ? CoefficientCombineRule.Max : CoefficientCombineRule.Average}
       friction={mat.friction}
     >
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={size} />
-        <meshStandardMaterial
-          color={texture ? '#ffffff' : baseColor}
-          map={texture ?? undefined}
-          emissive={isBumper ? '#10b981' : '#000000'}
-          emissiveIntensity={isBumper ? 0.16 : 0}
-          metalness={isBumper ? 0.42 : 0.08}
-          roughness={isBumper ? 0.42 : 0.78}
-        />
-      </mesh>
+      <mesh
+        geometry={geometry}
+        material={material}
+        castShadow={block.type !== 'floor'}
+        receiveShadow
+      />
     </RigidBody>
   );
 });
@@ -92,13 +101,42 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = '
 
   const isInteractive = phase === 'PLAYING';
   const isHovered = hovered && isInteractive;
-  const size = getBlockSize(block);
+  const [sx, sy, sz] = getBlockSize(block);
   const mat = getBlockMaterial(block, ballSpeed);
   const baseColor = block.color ?? getDefaultColor(block.type);
   const texture = useMemo(
     () => getVoxelTexture('removable', baseColor, theme),
     [baseColor, theme]
   );
+  const geometry = useMemo(
+    () => getSharedBoxGeometry(sx, sy, sz),
+    [sx, sy, sz]
+  );
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: texture ? '#ffffff' : baseColor,
+        map: texture ?? undefined,
+        emissive: '#FF8C00',
+        emissiveIntensity: 0.3,
+        metalness: 0.32,
+        roughness: 0.48,
+      }),
+    [texture, baseColor]
+  );
+
+  useEffect(() => {
+    const m = meshRef.current?.material as THREE.MeshStandardMaterial | undefined;
+    if (m) {
+      m.color.set(isHovered ? '#FFFBEB' : (texture ? '#ffffff' : baseColor));
+    }
+  }, [isHovered, texture, baseColor]);
+
+  useEffect(() => {
+    return () => {
+      material.dispose();
+    };
+  }, [material]);
 
   useFrame((_, delta) => {
     elapsedRef.current += delta;
@@ -133,22 +171,14 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = '
     >
       <mesh
         ref={meshRef}
+        geometry={geometry}
+        material={material}
         onPointerDown={isInteractive ? handleClick : undefined}
         onPointerOver={isInteractive ? handlePointerOver : undefined}
         onPointerOut={isInteractive ? handlePointerOut : undefined}
         castShadow
         receiveShadow
-      >
-        <boxGeometry args={size} />
-        <meshStandardMaterial
-          color={isHovered ? '#FFFBEB' : (texture ? '#ffffff' : baseColor)}
-          map={texture ?? undefined}
-          emissive="#FF8C00"
-          emissiveIntensity={0.3}
-          metalness={0.32}
-          roughness={0.48}
-        />
-      </mesh>
+      />
     </RigidBody>
   );
 });
