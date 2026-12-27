@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LEVELS } from './index';
+import { validateLevelRules } from './levelRules';
 
 describe('Levels static validation', () => {
   it('has unique level IDs', () => {
@@ -57,6 +58,10 @@ describe('Levels static validation', () => {
         }
         expect(level.optimalRemovals).toBe(level.solution.length);
         expect(level.optimalRemovals).toBeLessThanOrEqual(removableIds.size);
+      });
+
+      it('passes all formal levelRules (zero OBB overlaps, swept clearances, pads, complexity)', () => {
+        expect(validateLevelRules(level)).toEqual([]);
       });
     });
   });

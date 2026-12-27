@@ -3,20 +3,20 @@ import type { LevelData } from './types';
 /**
  * Level 6 — "Copper Curves" (copper Mekorama diorama)
  *
- * Introduces kinematic copper sliders ('mover') + the free MOVERS toggle (HUD / M / tap),
- * paired with a smooth 90° curved turn and a dynamic pushable crate.
+ * Dual zero-overlap 90° curved turns (Z-bend) + kinematic copper sliders ('mover')
+ * with free MOVERS toggle + dynamic pushable crate.
  */
 const level6: LevelData = {
   id: 6,
   name: 'Copper Curves',
   theme: 'copper',
-  parTime: 10,
+  parTime: 12,
   optimalRemovals: 2,
   solution: ['removable-0', 'removable-1'],
   solutionObstaclesMoving: false,
   timeLimit: 32,
   description:
-    'Copper O-blocks slide across the track! Tap them, press M, or hit MOVERS to freeze them out of your way.',
+    'Copper O-blocks slide across the Z-bend! Tap them, press M, or hit MOVERS to freeze them out of your way.',
   mechanicTip: {
     id: 'mover',
     title: 'Moving Obstacles',
@@ -25,78 +25,98 @@ const level6: LevelData = {
     icon: 'mover',
   },
   ballStart: [0, 2.5, -5],
-  finishPosition: [5, 0.5, 0],
+  finishPosition: [4, 0.5, 4],
   launchDirection: [0, 0, 1],
   blocks: [
-    // Z-corridor floor (x = 0, z = -5..0)
+    // Z-segment 1 floor (x = 0, z = -5..0)
     ...Array.from({ length: 6 }, (_, i) => ({
-      id: `floor-z-${i}`,
+      id: `floor-z1-${i}`,
       position: [0, 0, i - 5] as [number, number, number],
       type: 'floor' as const,
       color: '#3a8c3a',
     })),
-    // X-corridor floor (x = 1..6, z = 0) — extra tile at x=6 for backstop
-    ...Array.from({ length: 6 }, (_, i) => ({
+    // X-segment floor (x = 1..4, z = 0)
+    ...Array.from({ length: 4 }, (_, i) => ({
       id: `floor-x-${i}`,
       position: [i + 1, 0, 0] as [number, number, number],
       type: 'floor' as const,
       color: '#3a8c3a',
     })),
+    // Z-segment 2 floor (x = 4, z = 1..5)
+    ...Array.from({ length: 5 }, (_, i) => ({
+      id: `floor-z2-${i}`,
+      position: [4, 0, i + 1] as [number, number, number],
+      type: 'floor' as const,
+      color: '#3a8c3a',
+    })),
 
-    // Backstop & side walls for Z-corridor
+    // Z-segment 1 walls (omit [-1, 1, -1] for curve-1)
     { id: 'wall-start-back', position: [0, 1, -6], type: 'static', color: '#78716c' },
-    ...[-5, -4, -3, -2, -1].map((z) => ({
-      id: `wall-zl-${z}`,
+    ...[-5, -4, -2].map((z) => ({
+      id: `wall-z1l-${z}`,
       position: [-1, 1, z] as [number, number, number],
       type: 'static' as const,
       color: '#78716c',
     })),
     ...[-5, -4, -2, -1].map((z) => ({
-      id: `wall-zr-${z}`,
+      id: `wall-z1r-${z}`,
       position: [1, 1, z] as [number, number, number],
       type: 'static' as const,
       color: '#78716c',
     })),
 
-    // Side walls & backstop for X-corridor (skip x=1, z=-1 which is already wall-zr--1)
-    ...[2, 4, 5, 6].map((x) => ({
-      id: `wall-xt-${x}`,
-      position: [x, 1, -1] as [number, number, number],
-      type: 'static' as const,
-      color: '#78716c',
-    })),
-    ...[1, 2, 3, 4, 5, 6].map((x) => ({
-      id: `wall-xb-${x}`,
-      position: [x, 1, 1] as [number, number, number],
-      type: 'static' as const,
-      color: '#78716c',
-    })),
-    { id: 'wall-end', position: [7, 1, 0], type: 'static', color: '#78716c' },
+    // X-segment walls (omit [1, 1, 1] for curve-1, [4, 1, -1] for bounce-2; gap at x=2, z=-1 for mover-x)
+    { id: 'wall-xb-2', position: [2, 1, 1], type: 'static', color: '#78716c' },
+    { id: 'wall-xb-3', position: [3, 1, 1], type: 'static', color: '#78716c' },
 
-    // Smooth Curved 90° Turn: +Z (x=0) -> +X (z=0), arc in (-X, +Z) via rotY = -π/2
+    // Z-segment 2 walls (omit [5, 1, 1] and [3, 1, 1] so curve-2 exits cleanly)
+    ...[2, 3, 4, 5].map((z) => ({
+      id: `wall-z2l-${z}`,
+      position: [3, 1, z] as [number, number, number],
+      type: 'static' as const,
+      color: '#78716c',
+    })),
+    ...[2, 3, 4, 5].map((z) => ({
+      id: `wall-z2r-${z}`,
+      position: [5, 1, z] as [number, number, number],
+      type: 'static' as const,
+      color: '#78716c',
+    })),
+    { id: 'wall-end', position: [4, 1, 6], type: 'static', color: '#78716c' },
+
+    // Zero-overlap curved 90° turns (R = 0.90)
     {
-      id: 'curve-copper',
-      position: [0.78, 1.0, -0.78],
+      id: 'curve-1',
+      position: [0.45, 1.0, -0.45],
       rotation: [0, -Math.PI / 2, 0],
       type: 'static',
       shape: 'curve',
-      curveRadius: 1.25,
+      curveRadius: 0.9,
       color: '#c27849',
     },
+    {
+      id: 'bounce-2',
+      position: [4.15, 1.0, -0.325],
+      rotation: [0, -Math.PI / 4, 0],
+      type: 'static',
+      shape: 'bumper',
+      size: [1.18, 0.95, 0.2],
+      color: '#4ade80',
+    },
 
-    // === KINEMATIC COPPER SLIDERS (start parked off-lane at moverTime = 0, slide into lane) ===
+    // Kinematic copper sliders (swept range strictly clear of all static walls)
     {
       id: 'mover-z',
-      position: [1.4, 1.0, -3],
+      position: [-1.4, 1.0, -3],
       type: 'mover',
-      moveOffset: [-1.4, 0, 0],
+      moveOffset: [1.4, 0, 0],
       moveSpeed: 2.0,
       movePhase: 0,
       color: '#c27849',
     },
     {
       id: 'mover-x',
-      position: [3, 1.0, -1.4],
+      position: [2, 1.0, -1.4],
       type: 'mover',
       moveOffset: [0, 0, 1.4],
       moveSpeed: 2.2,
@@ -104,17 +124,16 @@ const level6: LevelData = {
       color: '#c27849',
     },
 
-    // === PUSHABLE PHYSICS CRATE ===
-    { id: 'pushable-crate', position: [4, 0.92, 0], type: 'pushable', color: '#b45309' },
+    // Pushable physics crate (placed past turn 2 so ball keeps full straight-line momentum)
+    { id: 'pushable-crate', position: [4, 0.92, 3.6], type: 'pushable', color: '#b45309' },
 
-    // === ESSENTIAL GOLDEN GATES (2 required removals) ===
+    // Essential golden gates (2 required removals)
     { id: 'removable-0', position: [0, 1, -2], type: 'removable', color: '#FFD700' },
-    { id: 'removable-1', position: [2, 1, 0], type: 'removable', color: '#FFD700' },
+    { id: 'removable-1', position: [4, 1, 2], type: 'removable', color: '#FFD700' },
 
-    // === DECOY BLOCKS (leave alone for 3 stars!) ===
+    // Decoy blocks
     { id: 'decoy-arch-0', position: [0, 2, -2], type: 'removable', color: '#FFD700' },
-    { id: 'decoy-arch-1', position: [2, 2, 0], type: 'removable', color: '#FFD700' },
-    { id: 'decoy-side', position: [5, 2, -1], type: 'removable', color: '#FFD700' },
+    { id: 'decoy-arch-1', position: [4, 2, 2], type: 'removable', color: '#FFD700' },
   ],
 };
 

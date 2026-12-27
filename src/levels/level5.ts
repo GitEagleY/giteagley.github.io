@@ -59,10 +59,10 @@ const level5: LevelData = {
       color: '#991b1b',
     })),
 
-    // Left outer wall along entry lane (x = -1, z = -5..1)
-    ...Array.from({ length: 7 }, (_, zi) => ({
-      id: `wall-l-z${zi - 5}`,
-      position: [-1, 1, zi - 5] as [number, number, number],
+    // Left outer wall along entry lane (omit [-1,1,-2] where decoy-deflector forms the corner wall)
+    ...[-5, -4, -3, -1, 0, 1].map((z) => ({
+      id: `wall-l-z${z}`,
+      position: [-1, 1, z] as [number, number, number],
       type: 'static' as const,
       color: '#dc2626',
     })),
@@ -75,18 +75,17 @@ const level5: LevelData = {
       color: '#dc2626',
     })),
 
-    // Right outer wall (x = 3, z = -2..5)
-    ...Array.from({ length: 8 }, (_, zi) => ({
-      id: `wall-r-z${zi - 2}`,
-      position: [3, 1, zi - 2] as [number, number, number],
+    // Right outer wall (omit [3,1,-2] where bounce-detour-1 forms the corner wall)
+    ...[-1, 0, 1, 2, 3, 4, 5].map((z) => ({
+      id: `wall-r-z${z}`,
+      position: [3, 1, z] as [number, number, number],
       type: 'static' as const,
       color: '#b91c1c',
     })),
 
-    // Caps & backstops
+    // Caps & backstops (omit [2,1,-3] where bounce-detour-1 meets the corner)
     { id: 'wall-back-c', position: [0, 1, -6], type: 'static', color: '#dc2626' },
     { id: 'wall-trap-end', position: [0, 1, 2], type: 'static', color: '#7f1d1d' },
-    { id: 'wall-detour-top', position: [2, 1, -3], type: 'static', color: '#b91c1c' },
     { id: 'wall-end-r', position: [2, 1, 6], type: 'static', color: '#dc2626' },
 
     // Decorative volcanic columns flanking the gauntlet
@@ -121,9 +120,9 @@ const level5: LevelData = {
     // === ELECTRIC ZAPPERS & RED FLOOR BUTTON ===
     // Always-on trap zapper on center lane — catches players who remove decoy-deflector!
     { id: 'zapper-trap', position: [0, 0.5, 0], type: 'zapper' },
-    // Red button on the right lane powers down the finish-line zapper
-    { id: 'button-gauntlet', position: [2, 0.5, 0.5], type: 'button', buttonId: 'btn-gauntlet' },
-    { id: 'zapper-finish', position: [2, 0.5, 3.2], type: 'zapper', controlledBy: 'btn-gauntlet' },
+    // Red button on the right lane (integer floor center!) powers down the finish-line zapper
+    { id: 'button-gauntlet', position: [2, 0.5, 0], type: 'button', buttonId: 'btn-gauntlet' },
+    { id: 'zapper-finish', position: [2, 0.5, 3], type: 'zapper', controlledBy: 'btn-gauntlet' },
 
     // === ESSENTIAL GOLDEN GATES (4 required removals) ===
     { id: 'removable-0', position: [0, 1, -3.5], type: 'removable', color: '#FFD700' },

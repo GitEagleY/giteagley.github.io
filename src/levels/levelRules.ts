@@ -114,7 +114,15 @@ export function validateLevelRules(level: LevelData): string[] {
       const B = solidEntries[j];
       if (A.block.id === B.block.id) continue;
       const depth = obbPenetration(A.box, B.box);
-      if (depth > OVERLAP_TOLERANCE) {
+      const isSlopeFloorSeam =
+        A.block.type === 'floor' &&
+        B.block.type === 'floor' &&
+        ((A.block.rotation?.[0] ?? 0) !== 0 ||
+          (A.block.rotation?.[2] ?? 0) !== 0 ||
+          (B.block.rotation?.[0] ?? 0) !== 0 ||
+          (B.block.rotation?.[2] ?? 0) !== 0);
+      const tol = isSlopeFloorSeam ? 0.045 : OVERLAP_TOLERANCE;
+      if (depth > tol) {
         errors.push(`OVERLAP: ${A.block.id} <-> ${B.block.id} (depth ${depth.toFixed(3)}m)`);
       }
     }

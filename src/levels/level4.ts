@@ -25,9 +25,9 @@ const level4: LevelData = {
       id: `floor-t1-${x}-${z}`, position: [x, 0, z] as [number, number, number], type: 'floor' as const, color: '#38bdf8'
     }))),
 
-    // Outer Walls for Tier 1 (y=1.0)
+    // Outer Walls for Tier 1 (omit [3,1,4] where bounce-t1-2 forms the corner wall)
     ...[3, 4, 5, 6].map(z => ({ id: `wall-t1-l-${z}`, position: [-3, 1.0, z] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
-    ...[3, 4, 5, 6].map(z => ({ id: `wall-t1-r-${z}`, position: [3, 1.0, z] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
+    ...[3, 5, 6].map(z => ({ id: `wall-t1-r-${z}`, position: [3, 1.0, z] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
     ...[-2, -1, 0, 1, 2].map(x => ({ id: `wall-t1-b-${x}`, position: [x, 1.0, 7] as [number, number, number], type: 'static' as const, color: '#38bdf8' })),
 
     // === TIER 2: MID (y=0.5) ===
@@ -35,8 +35,8 @@ const level4: LevelData = {
       id: `floor-t2-${x}-${z}`, position: [x, 0.5, z] as [number, number, number], type: 'floor' as const, color: '#bae6fd'
     }))),
 
-    // Outer Walls for Tier 2 (y=1.5)
-    ...[-1, 0, 1].map(z => ({ id: `wall-t2-l-${z}`, position: [-3, 1.5, z] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
+    // Outer Walls for Tier 2 (omit [-3,1.5,0] where bounce-t2-1 forms the corner wall)
+    ...[-1, 1].map(z => ({ id: `wall-t2-l-${z}`, position: [-3, 1.5, z] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
     ...[-1, 0, 1].map(z => ({ id: `wall-t2-r-${z}`, position: [3, 1.5, z] as [number, number, number], type: 'static' as const, color: '#bae6fd' })),
 
     // === TIER 3: PEAK (y=1.0) ===
@@ -44,14 +44,14 @@ const level4: LevelData = {
       id: `floor-t3-${x}-${z}`, position: [x, 1.0, z] as [number, number, number], type: 'floor' as const, color: '#e0f2fe'
     }))),
 
-    // Outer Walls for Tier 3 (y=2.0)
-    ...[-5, -4, -3].map(z => ({ id: `wall-t3-l-${z}`, position: [-3, 2.0, z] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
+    // Outer Walls for Tier 3 (omit [-3,2,-4] where bounce-t3-2 forms the corner wall)
+    ...[-5, -3].map(z => ({ id: `wall-t3-l-${z}`, position: [-3, 2.0, z] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
     ...[-5, -4, -3].map(z => ({ id: `wall-t3-r-${z}`, position: [3, 2.0, z] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
     ...[-2, -1, 0, 1, 2].map(x => ({ id: `wall-t3-t-${x}`, position: [x, 2.0, -6] as [number, number, number], type: 'static' as const, color: '#e0f2fe' })),
 
     // === RAMPS ===
     // Tier 3 -> Tier 2 (y=0.75, Z=-2)
-    ...[-2, 0, 2].map(x => ({ id: `ramp-u-${x}`, position: [x, 0.75, -2] as [number, number, number], rotation: [Math.PI / 12, 0, 0] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
+    ...[-2, 0, 2].map(x => ({ id: `ramp-u-${x}`, position: [x, 0.75, -2] as [number, number, number], rotation: [Math.PI / 14, 0, 0] as [number, number, number], type: 'floor' as const, color: '#7dd3fc' })),
     // Supporting floor under upper ramp dividers
     ...[-1, 1].map(x => ({ id: `floor-div-u-${x}`, position: [x, 0.75, -2] as [number, number, number], type: 'floor' as const, color: '#bae6fd' })),
     // Ramp dividers
@@ -79,7 +79,7 @@ const level4: LevelData = {
     { id: 'bounce-t3-2', position: [-2.325, 2.0, -4.325], rotation: [0, Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
 
     // Tier 2: +Z (x=-2) -> +X (z=0)
-    { id: 'bounce-t2-1', position: [-2.325, 1.5, 0.325], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
+    { id: 'bounce-t2-1', position: [-2.325, 1.5, 0.325], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', size: [1.42, 0.95, 0.22], color: '#4ade80' },
     // Tier 2: +X (z=0) -> +Z (x=0)
     { id: 'bounce-t2-2', position: [0.15, 1.5, -0.325], rotation: [0, -Math.PI / 4, 0], type: 'static', shape: 'bumper', color: '#4ade80' },
 
@@ -91,6 +91,8 @@ const level4: LevelData = {
     // Inner guide pillars keeping turns aligned down the ramps at every speed
     { id: 'guide-t3-c', position: [-1, 2.0, -3], type: 'static', color: '#e0f2fe' },
     { id: 'guide-t2-c', position: [-1, 1.5, 1], type: 'static', color: '#bae6fd' },
+    { id: 'guide-t2-e', position: [1, 1.5, 1], type: 'static', color: '#bae6fd' },
+    { id: 'guide-t2-top', position: [-1, 1.5, -1], type: 'static', color: '#bae6fd' },
 
     // === ESSENTIAL PATH OBSTACLES (3 required removals) ===
     { id: 'removable-true-t3', position: [-2, 2.0, -3], type: 'removable', color: '#FFD700' },
