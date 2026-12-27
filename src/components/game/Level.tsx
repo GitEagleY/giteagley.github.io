@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { VoxelBlock } from './VoxelBlock';
+import { LevelDecor } from './LevelDecor';
 import { FinishLine } from './FinishLine';
 import { Ball } from './Ball';
 import type { LevelData } from '../../levels/types';
@@ -20,8 +21,9 @@ export function Level({ level }: LevelProps) {
   return (
     <group>
       {visibleBlocks.map((block) => (
-        <VoxelBlock key={block.id} block={block} />
+        <VoxelBlock key={block.id} block={block} theme={level.theme} />
       ))}
+      <LevelDecor level={level} />
       <FinishLine position={level.finishPosition} />
       <Ball
         startPosition={level.ballStart}
