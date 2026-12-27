@@ -61,12 +61,15 @@ describe('Levels physics solvability (headless Rapier)', () => {
     });
   });
 
-  it('Level 5 and Level 13 zap the ball if the golden deflector decoy is mistakenly removed', async () => {
-    for (const id of [5, 13]) {
-      const level = LEVELS.find((l) => l.id === id)!;
-      const wrongRemovals = new Set([...level.solution, 'decoy-deflector']);
-      const result = await simulateLevel(level, wrongRemovals, SPEED_PRESETS[1].value);
-      expect(result.outcome).toBe('zapped');
+  describe('decoy-deflector trap', () => {
+    for (const id of [5, 13, 15]) {
+      const expected = id === 15 ? ['zapped', 'fell'] : ['zapped'];
+      it(`Level ${id} punishes removing the golden deflector decoy (${expected.join(' or ')})`, async () => {
+        const level = LEVELS.find((l) => l.id === id)!;
+        const wrongRemovals = new Set([...level.solution, 'decoy-deflector']);
+        const result = await simulateLevel(level, wrongRemovals, SPEED_PRESETS[1].value);
+        expect(expected).toContain(result.outcome);
+      });
     }
   });
 });

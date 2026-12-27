@@ -8,6 +8,20 @@ describe('Levels static validation', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('has unique (ballStart, finishPosition) silhouettes across Levels 6-15', () => {
+    const seen = new Map<string, number>();
+    for (const level of LEVELS.filter((l) => l.id >= 6 && l.id <= 15)) {
+      const key = `${level.ballStart.map((n) => n.toFixed(2)).join(',')}|${level.finishPosition.map((n) => n.toFixed(2)).join(',')}`;
+      const existing = seen.get(key);
+      if (existing !== undefined) {
+        expect.fail(
+          `Level ${level.id} shares the same (ballStart, finishPosition) silhouette (${key}) with Level ${existing}`
+        );
+      }
+      seen.set(key, level.id);
+    }
+  });
+
   LEVELS.forEach((level) => {
     describe(`Level ${level.id}: ${level.name}`, () => {
       it('has a start position and normalized launch direction', () => {

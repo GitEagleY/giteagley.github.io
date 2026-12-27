@@ -237,13 +237,17 @@ export function validateLevelRules(level: LevelData): string[] {
     }
   }
 
-  // 5. Non-straight complexity rule for Levels 2+
+  // 5. Non-straight complexity rule for Levels 2+ (stricter for Levels 6+)
   if (level.id >= 2) {
+    const minRedirects = level.id >= 6 ? 3 : 2;
+    const minSpan = level.id >= 6 ? 3 : 2;
     const redirects = level.blocks.filter(
       (b) => b.shape === 'bumper' || b.shape === 'curve' || b.type === 'portal'
     ).length;
-    if (redirects < 2) {
-      errors.push(`TOO-STRAIGHT: Level ${level.id} has only ${redirects} turn/redirect element(s) (min 2)`);
+    if (redirects < minRedirects) {
+      errors.push(
+        `TOO-STRAIGHT: Level ${level.id} has only ${redirects} turn/redirect element(s) (min ${minRedirects})`
+      );
     }
     const floors = level.blocks.filter((b) => b.type === 'floor');
     if (floors.length > 0) {
@@ -251,9 +255,25 @@ export function validateLevelRules(level: LevelData): string[] {
       const zs = floors.map((f) => f.position[2]);
       const xSpan = Math.max(...xs) - Math.min(...xs);
       const zSpan = Math.max(...zs) - Math.min(...zs);
-      if (xSpan < 2 || zSpan < 2) {
-        errors.push(`COLLINEAR-TRACK: Level ${level.id} spans (${xSpan}, ${zSpan}) (min 2×2)`);
+      if (xSpan < minSpan || zSpan < minSpan) {
+        errors.push(
+          `COLLINEAR-TRACK: Level ${level.id} spans (${xSpan}, ${zSpan}) (min ${minSpan}×${minSpan})`
+        );
       }
+    }
+  }
+
+  // 5b. Multi-tier verticality rule for Levels 6+
+  if (level.id >= 6) {
+    const floorElevations = new Set(
+      level.blocks
+        .filter((b) => b.type === 'floor')
+        .map((f) => Number(f.position[1].toFixed(2)))
+    );
+    if (floorElevations.size < 2) {
+      errors.push(
+        `FLAT-LEVEL: Level ${level.id} has only ${floorElevations.size} distinct floor elevation(s) (min 2)`
+      );
     }
   }
 
@@ -266,6 +286,29 @@ export function validateLevelRules(level: LevelData): string[] {
     errors.push(
       `INSUFFICIENT-DECOYS: Level ${level.id} has ${removableCount} removables for opt=${level.optimalRemovals} (need >= ${level.optimalRemovals + 2})`
     );
+  }
+
+  // 6b. Forbid trivial stacked overhead decoys for Levels 6+
+  if (level.id >= 6) {
+    const solutionSet = new Set(level.solution);
+    const solutionRemovables = level.blocks.filter(
+      (b) => b.type === 'removable' && solutionSet.has(b.id)
+    );
+    const decoyRemovables = level.blocks.filter(
+      (b) => b.type === 'removable' && !solutionSet.has(b.id)
+    );
+    for (const decoy of decoyRemovables) {
+      for (const sol of solutionRemovables) {
+        const dx = decoy.position[0] - sol.position[0];
+        const dy = decoy.position[1] - sol.position[1];
+        const dz = decoy.position[2] - sol.position[2];
+        if (Math.abs(dx) < 0.1 && Math.abs(dz) < 0.1 && dy > 0.5) {
+          errors.push(
+            `OVERHEAD-DECOY: ${decoy.id} sits directly above solution block ${sol.id} (dy=${dy.toFixed(2)}m)`
+          );
+        }
+      }
+    }
   }
 
   return errors;

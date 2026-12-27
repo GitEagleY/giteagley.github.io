@@ -41,14 +41,20 @@ Standard zero-overlap parameters: `CURVE_DEFAULT_RADIUS = 0.9`, `CURVE_THICKNESS
 
 1. **No Boring Straight Levels (Level 2+)**:
    - **Level 1** stays simple to support the 4-step onboarding tutorial.
-   - **Levels 2–15** must include **at least 2 redirection elements** (`curve`, `bumper`, or `portal`) AND span **at least `2 × 2` units** in both X and Z.
-2. **Minimum Decoys**:
+   - **Levels 2–5** must include **at least 2 redirection elements** (`curve`, `bumper`, or `portal`) AND span **at least `2 × 2` units** in both X and Z.
+   - **Levels 6–15** must include **at least 3 redirection elements** (`curve`, `bumper`, or `portal`) AND span **at least `3 × 3` units** in both X and Z.
+2. **Multi-Tier Verticality (Levels 6+)**:
+   - Every level with `id >= 6` must feature **at least 2 distinct floor Y elevations** (rounded to 2 decimal places) among `type: 'floor'` blocks (e.g., ramps, terraces, drop-downs, or multi-deck portal jumps).
+3. **Minimum Decoys & No Trivial Overhead Decoys**:
    - Every level must contain **at least 2 optional/decoy/trap removable blocks** (`removableCount >= optimalRemovals + 2`).
-3. **Real Hazard Meaning**:
-   - Zappers (`zapper`) should either block a path until a linked `button` disables them, or punish mistakenly removing a decoy deflector (`outcome === 'zapped'`).
-4. **Engaged Mechanics**:
+   - For **Levels 6+**, no decoy removable block (not in `level.solution`) may sit directly above a solution removable block (`|dx| < 0.1`, `|dz| < 0.1`, `dy > 0.5`). Decoys must be meaningful spatial choices, never cosmetic stacks atop required removals.
+4. **Cross-Level Silhouette Uniqueness (Levels 6–15)**:
+   - No two levels in **Levels 6–15** may share the same `(ballStart, finishPosition)` pair, ensuring each mid/late-game stage has a distinct spatial silhouette.
+5. **Real Hazard Meaning**:
+   - Zappers (`zapper`) should either block a path until a linked `button` disables them, or punish mistakenly removing a decoy deflector (`outcome === 'zapped'` for Levels 5 and 13; `'zapped'` or `'fell'` for Level 15).
+6. **Engaged Mechanics**:
    - If a level places a `gate`, `booster`, or `portal` on the main route, the optimal headless Rapier run must actually activate/use it.
-5. **Valid Normalized Vectors**:
+7. **Valid Normalized Vectors**:
    - `launchDirection`, `boostDirection`, and `exitDirection` must all be unit vectors (`|len - 1| <= 0.05`).
 
 ---
@@ -66,6 +72,6 @@ npm run build:only
 ```
 
 What CI validates automatically:
-- `src/levels/levels.test.ts` — calls `validateLevelRules(level)` on **every level 1–15**.
+- `src/levels/levels.test.ts` — calls `validateLevelRules(level)` on **every level 1–15** and verifies cross-level `(ballStart, finishPosition)` silhouette uniqueness across Levels 6–15.
 - `src/physics/obstacles.physics.test.ts` — verifies every obstacle type in isolation using real Rapier WASM.
-- `src/levels/levels.physics.test.ts` — verifies solvability on `Slow`, `Normal` (`<= parTime`), `Fast`, and `Chaos`, unsolvability with 0 removals, mechanic engagement, and zapper trap failure.
+- `src/levels/levels.physics.test.ts` — verifies solvability on `Slow`, `Normal` (`<= parTime`), `Fast`, and `Chaos`, unsolvability with 0 removals, mechanic engagement, and decoy-deflector trap failure on Levels 5, 13, and 15.
