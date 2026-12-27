@@ -10,13 +10,17 @@ interface ProgressState {
   unlockedLevels: number[];
   levelStars: Record<number, StarValue>;
   tutorialSeen: boolean;
+  seenTips: string[];
   unlockLevel: (id: number) => void;
   saveStars: (levelId: number, stars: 1 | 2 | 3) => void;
   markTutorialSeen: () => void;
+  markTipSeen: (tipId: string) => void;
   resetProgress: () => void;
 }
 
-export function sanitizeProgress(raw: unknown): Pick<ProgressState, 'unlockedLevels' | 'levelStars' | 'tutorialSeen'> {
+export function sanitizeProgress(
+  raw: unknown
+): Pick<ProgressState, 'unlockedLevels' | 'levelStars' | 'tutorialSeen' | 'seenTips'> {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const unlockedSet = new Set<number>([1]);
   if (Array.isArray(input.unlockedLevels)) {
@@ -36,7 +40,20 @@ export function sanitizeProgress(raw: unknown): Pick<ProgressState, 'unlockedLev
     }
   }
   const tutorialSeen = typeof input.tutorialSeen === 'boolean' ? input.tutorialSeen : false;
-  return { unlockedLevels: [...unlockedSet].sort((a, b) => a - b), levelStars, tutorialSeen };
+  const seenTipsSet = new Set<string>();
+  if (Array.isArray(input.seenTips)) {
+    for (const t of input.seenTips) {
+      if (typeof t === 'string' && t.length > 0 && t.length <= 64) {
+        seenTipsSet.add(t);
+      }
+    }
+  }
+  return {
+    unlockedLevels: [...unlockedSet].sort((a, b) => a - b),
+    levelStars,
+    tutorialSeen,
+    seenTips: [...seenTipsSet],
+  };
 }
 
 export const useProgressStore = create<ProgressState>()(
@@ -45,6 +62,7 @@ export const useProgressStore = create<ProgressState>()(
       unlockedLevels: [1],
       levelStars: {},
       tutorialSeen: false,
+      seenTips: [],
       unlockLevel: (id) =>
         set((state) => ({
           unlockedLevels: state.unlockedLevels.includes(id)
@@ -59,7 +77,11 @@ export const useProgressStore = create<ProgressState>()(
           },
         })),
       markTutorialSeen: () => set({ tutorialSeen: true }),
-      resetProgress: () => set({ unlockedLevels: [1], levelStars: {}, tutorialSeen: false }),
+      markTipSeen: (tipId) =>
+        set((state) => ({
+          seenTips: state.seenTips.includes(tipId) ? state.seenTips : [...state.seenTips, tipId],
+        })),
+      resetProgress: () => set({ unlockedLevels: [1], levelStars: {}, tutorialSeen: false, seenTips: [] }),
     }),
     {
       name: LOCAL_STORAGE_KEY,

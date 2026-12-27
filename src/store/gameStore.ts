@@ -3,12 +3,14 @@ import { BALL_LAUNCH_SPEED } from '../utils/constants';
 import { logger } from '../utils/logger';
 
 export type GamePhase = 'MENU' | 'LEVEL_SELECT' | 'PLAYING' | 'ROLLING' | 'WIN' | 'FAIL';
-export type FailReason = 'fell' | 'stuck' | 'timeout';
+export type FailReason = 'fell' | 'stuck' | 'timeout' | 'zapped';
 
 interface GameState {
   phase: GamePhase;
   currentLevelId: number;
   removedBlockIds: Set<string>;
+  activatedButtonIds: Set<string>;
+  obstaclesMoving: boolean;
   elapsedTime: number;
   ballSpeed: number;
   failReason: FailReason | null;
@@ -17,6 +19,9 @@ interface GameState {
   startRoll: () => void;
   finishRun: (outcome: 'WIN' | FailReason, finalTime: number) => boolean;
   removeBlock: (id: string) => void;
+  activateButton: (buttonId: string) => void;
+  toggleObstaclesMoving: () => void;
+  setObstaclesMoving: (moving: boolean) => void;
   resetLevel: () => void;
   leaveGame: (target: 'MENU' | 'LEVEL_SELECT') => void;
   setElapsedTime: (t: number) => void;
@@ -29,6 +34,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   phase: 'MENU',
   currentLevelId: 1,
   removedBlockIds: new Set(),
+  activatedButtonIds: new Set(),
+  obstaclesMoving: true,
   elapsedTime: 0,
   ballSpeed: BALL_LAUNCH_SPEED,
   failReason: null,
@@ -40,6 +47,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
       currentLevelId: id,
       phase: 'PLAYING',
       removedBlockIds: new Set(),
+      activatedButtonIds: new Set(),
+      obstaclesMoving: true,
       elapsedTime: 0,
       failReason: null,
     });
@@ -78,10 +87,23 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ removedBlockIds: next });
   },
 
+  activateButton: (buttonId) => {
+    const state = get();
+    if (state.activatedButtonIds.has(buttonId)) return;
+    const next = new Set(state.activatedButtonIds);
+    next.add(buttonId);
+    set({ activatedButtonIds: next });
+  },
+
+  toggleObstaclesMoving: () => set((state) => ({ obstaclesMoving: !state.obstaclesMoving })),
+  setObstaclesMoving: (moving) => set({ obstaclesMoving: moving }),
+
   resetLevel: () => {
     logger.debug('resetLevel -> PLAYING');
     set({
       removedBlockIds: new Set(),
+      activatedButtonIds: new Set(),
+      obstaclesMoving: true,
       elapsedTime: 0,
       phase: 'PLAYING',
       failReason: null,
@@ -93,6 +115,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({
       phase: target,
       removedBlockIds: new Set(),
+      activatedButtonIds: new Set(),
+      obstaclesMoving: true,
       elapsedTime: 0,
       failReason: null,
       tutorialOpen: false,

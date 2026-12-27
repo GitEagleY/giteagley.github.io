@@ -19,6 +19,16 @@ function getDefaultColor(type: BlockDefinition['type']): string {
     case 'removable': return '#FFD700';
     case 'static': return '#4a90d9';
     case 'floor': return '#3a8c3a';
+    case 'mover':
+    case 'rotor':
+    case 'gate':
+      return '#c27849';
+    case 'pushable':
+      return '#b45309';
+    case 'button':
+      return '#ef4444';
+    case 'zapper':
+      return '#facc15';
   }
 }
 
@@ -29,7 +39,11 @@ const StaticVoxelBlock = memo(function StaticVoxelBlock({ block, theme = 'meadow
   const size = getBlockSize(block);
   const mat = getBlockMaterial(block, ballSpeed);
   const baseColor = block.color ?? getDefaultColor(block.type);
-  const textureKind: VoxelTextureKind = isBumper ? 'bumper' : block.type;
+  const textureKind: VoxelTextureKind = isBumper
+    ? 'bumper'
+    : block.type === 'floor'
+      ? 'floor'
+      : 'static';
   const texture = useMemo(
     () => getVoxelTexture(textureKind, baseColor, theme),
     [textureKind, baseColor, theme]

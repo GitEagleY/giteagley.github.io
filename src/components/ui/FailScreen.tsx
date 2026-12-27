@@ -25,6 +25,11 @@ const REASON_COPY: Record<FailReason, { badge: string; title: string; body: stri
     title: 'Out of Time',
     body: 'The run exceeded the level time limit. Try a faster launch speed or clearer path!',
   },
+  zapped: {
+    badge: 'Zapped',
+    title: 'High Voltage!',
+    body: 'The sphere touched an active electric zapper. Roll over the red floor button to power it down!',
+  },
 };
 
 export function FailScreen({ reason, onRetry, onMenu }: FailScreenProps) {

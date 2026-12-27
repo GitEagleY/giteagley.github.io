@@ -74,14 +74,40 @@ describe('progressStore persistence sanitization', () => {
     expect(result.tutorialSeen).toBe(false);
   });
 
-  it('preserves tutorialSeen flag and resets it on resetProgress', () => {
-    expect(sanitizeProgress({ tutorialSeen: true }).tutorialSeen).toBe(true);
+  it('preserves tutorialSeen and seenTips flags and resets them on resetProgress', () => {
+    expect(sanitizeProgress({ tutorialSeen: true, seenTips: ['curve', 123, 'curve'] })).toMatchObject({
+      tutorialSeen: true,
+      seenTips: ['curve'],
+    });
     expect(sanitizeProgress({ tutorialSeen: 'yes' }).tutorialSeen).toBe(false);
 
     useProgressStore.getState().markTutorialSeen();
+    useProgressStore.getState().markTipSeen('zapper');
     expect(useProgressStore.getState().tutorialSeen).toBe(true);
+    expect(useProgressStore.getState().seenTips).toEqual(['zapper']);
 
     useProgressStore.getState().resetProgress();
     expect(useProgressStore.getState().tutorialSeen).toBe(false);
+    expect(useProgressStore.getState().seenTips).toEqual([]);
+  });
+
+  it('tracks obstacle motion toggle, activated buttons, and zapped fail reason', () => {
+    const store = useGameStore.getState();
+    store.setCurrentLevel(1);
+    expect(useGameStore.getState().obstaclesMoving).toBe(true);
+
+    store.toggleObstaclesMoving();
+    expect(useGameStore.getState().obstaclesMoving).toBe(false);
+
+    store.activateButton('btn-1');
+    expect(useGameStore.getState().activatedButtonIds.has('btn-1')).toBe(true);
+
+    store.startRoll();
+    expect(store.finishRun('zapped', 2.5)).toBe(true);
+    expect(useGameStore.getState().failReason).toBe('zapped');
+
+    store.resetLevel();
+    expect(useGameStore.getState().obstaclesMoving).toBe(true);
+    expect(useGameStore.getState().activatedButtonIds.size).toBe(0);
   });
 });
