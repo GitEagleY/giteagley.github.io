@@ -39,11 +39,11 @@ export const PUSHABLE_SIZE: Position3D = [0.82, 0.82, 0.82];
 export const ROTOR_DEFAULT_SIZE: Position3D = [2.2, 0.72, 0.28];
 
 /** Dynamic pushable crate physics tuning (lightweight enough for the 1.5 kg sphere to shove). */
-export const PUSHABLE_MASS = 0.45;
-export const PUSHABLE_FRICTION = 0.14;
-export const PUSHABLE_RESTITUTION = 0.35;
-export const PUSHABLE_LINEAR_DAMPING = 0.55;
-export const PUSHABLE_ANGULAR_DAMPING = 0.85;
+export const PUSHABLE_MASS = 0.25;
+export const PUSHABLE_FRICTION = 0.08;
+export const PUSHABLE_RESTITUTION = 0.12;
+export const PUSHABLE_LINEAR_DAMPING = 0.45;
+export const PUSHABLE_ANGULAR_DAMPING = 0.8;
 
 /** Proximity radii for floor pressure buttons and electric zappers. */
 export const BUTTON_TRIGGER_RADIUS = 0.72;

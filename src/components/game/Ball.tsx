@@ -1,5 +1,5 @@
 import { useRef, useCallback } from 'react';
-import { RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import { RigidBody, BallCollider, type RapierRigidBody } from '@react-three/rapier';
 import { useFrame } from '@react-three/fiber';
 import { BALL_RADIUS } from '../../utils/constants';
 import {
@@ -134,15 +134,18 @@ export function Ball({ startPosition, launchDirection, finishPosition, timeLimit
     <RigidBody
       ref={rigidBodyRef}
       position={startPosition}
-      colliders="ball"
-      mass={BALL_MASS}
-      restitution={material.restitution}
-      friction={material.friction}
+      colliders={false}
       linearDamping={material.linearDamping}
       angularDamping={material.angularDamping}
       ccd={true}
       onCollisionEnter={chaos ? handleCollision : undefined}
     >
+      <BallCollider
+        args={[BALL_RADIUS]}
+        mass={BALL_MASS}
+        restitution={material.restitution}
+        friction={material.friction}
+      />
       <mesh castShadow>
         <sphereGeometry args={[BALL_RADIUS, 24, 24]} />
         <meshStandardMaterial

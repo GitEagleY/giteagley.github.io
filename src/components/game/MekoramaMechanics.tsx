@@ -447,14 +447,17 @@ export const PushableBlock = memo(function PushableBlock({
       type="dynamic"
       position={block.position}
       rotation={block.rotation ?? [0, 0, 0]}
-      colliders="cuboid"
-      mass={PUSHABLE_MASS}
-      friction={PUSHABLE_FRICTION}
-      restitution={PUSHABLE_RESTITUTION}
+      colliders={false}
       linearDamping={PUSHABLE_LINEAR_DAMPING}
       angularDamping={PUSHABLE_ANGULAR_DAMPING}
       ccd={true}
     >
+      <CuboidCollider
+        args={[size[0] / 2, size[1] / 2, size[2] / 2]}
+        mass={PUSHABLE_MASS}
+        friction={PUSHABLE_FRICTION}
+        restitution={PUSHABLE_RESTITUTION}
+      />
       <mesh castShadow receiveShadow>
         <boxGeometry args={size} />
         <meshStandardMaterial
