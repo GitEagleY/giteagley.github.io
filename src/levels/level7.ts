@@ -3,20 +3,22 @@ import type { LevelData } from './types';
 /**
  * Level 7 — "Clockwork Gates" (clockwork Mekorama diorama)
  *
- * Redesigned into an S-bend clockwork court with a wide-open 3×3 rotor chamber
- * so the spinning motor blade NEVER clips any wall or removable block.
+ * 360° square courtyard spiral with elevation drop around a central clockwork tower:
+ *   Upper terrace (y=0.5): +X past red button & open 3×3 rotor chamber -> bumper -> +Z
+ *   Ramp descent (y=0.5 -> 0.0) along +Z -> sliding copper gate
+ *   Lower terrace (y=0.0): curve -> -X past disabled zapper -> curve -> -Z to finish
  */
 const level7: LevelData = {
   id: 7,
   name: 'Clockwork Gates',
   theme: 'clockwork',
-  parTime: 13,
-  optimalRemovals: 2,
-  solution: ['removable-0', 'removable-1'],
+  parTime: 18,
+  optimalRemovals: 3,
+  solution: ['removable-north', 'removable-east', 'removable-south'],
   solutionObstaclesMoving: false,
-  timeLimit: 36,
+  timeLimit: 44,
   description:
-    'A clockwork court with a spinning rotor! Freeze it aligned with MOVERS (or M), hit the red button, and curve to the goal.',
+    'Spiral 360° around the clockwork spire! Hit the red button, freeze the spinning rotor with MOVERS (or M), and descend past the sliding gate.',
   mechanicTip: {
     id: 'rotor',
     title: 'Motor Rotors',
@@ -24,111 +26,180 @@ const level7: LevelData = {
     hint: 'Freeze MOVERS or time the blade spin!',
     icon: 'rotor',
   },
-  ballStart: [0, 2.5, -5],
-  finishPosition: [4, 0.5, 4],
-  launchDirection: [0, 0, 1],
+  ballStart: [-3, 3.0, -3],
+  finishPosition: [-3, 0.5, 0],
+  launchDirection: [1, 0, 0],
   blocks: [
-    // Entry Z-lane floor (x = 0, z = -5..-2)
-    ...[-5, -4, -3, -2].map((z) => ({
-      id: `floor-in-${z}`,
-      position: [0, 0, z] as [number, number, number],
+    // === UPPER TERRACE FLOOR (y = 0.5) ===
+    // North entry lane (+X): x = -3..0, z = -3
+    ...[-3, -2, -1, 0].map((x) => ({
+      id: `floor-n-${x}`,
+      position: [x, 0.5, -3] as [number, number, number],
       type: 'floor' as const,
       color: '#475569',
     })),
-
-    // Open 3×3 Rotor Chamber floor (x = -1..1, z = -1..1) + exit bridge (x = 2..4, z = 0)
-    ...[-1, 0, 1].flatMap((x) =>
-      [-1, 0, 1].map((z) => ({
+    // Open 3×3 Rotor Chamber floor: x = 1..3, z = -4..-2
+    ...[1, 2, 3].flatMap((x) =>
+      [-4, -3, -2].map((z) => ({
         id: `floor-ch-${x}-${z}`,
-        position: [x, 0, z] as [number, number, number],
+        position: [x, 0.5, z] as [number, number, number],
         type: 'floor' as const,
         color: '#334155',
       }))
     ),
-    ...[2, 3, 4].map((x) => ({
-      id: `floor-mid-${x}`,
-      position: [x, 0, 0] as [number, number, number],
-      type: 'floor' as const,
-      color: '#475569',
-    })),
+    // Upper east exit before ramp: x = 3, z = -1
+    { id: 'floor-e-m1', position: [3, 0.5, -1], type: 'floor', color: '#475569' },
 
-    // Exit Z-lane floor (x = 4, z = 1..5)
-    ...[1, 2, 3, 4, 5].map((z) => ({
-      id: `floor-out-${z}`,
-      position: [4, 0, z] as [number, number, number],
-      type: 'floor' as const,
-      color: '#475569',
-    })),
-
-    // Entry walls (x = ±1, z = -5..-2) + start backstop
-    { id: 'wall-start-back', position: [0, 1, -6], type: 'static', color: '#991b1b' },
-    ...[-5, -4, -3, -2].map((z) => ({
-      id: `wall-in-l-${z}`,
-      position: [-1, 1, z] as [number, number, number],
-      type: 'static' as const,
-      color: '#991b1b',
-    })),
-    ...[-5, -4, -3, -2].map((z) => ({
-      id: `wall-in-r-${z}`,
-      position: [1, 1, z] as [number, number, number],
-      type: 'static' as const,
-      color: '#991b1b',
-    })),
-
-    // Open perimeter walls around 3×3 rotor chamber (x = -2, z = -1..1 and z = 2, x = -1..1)
-    ...[-1, 0, 1].map((z) => ({
-      id: `wall-ch-l-${z}`,
-      position: [-2, 1, z] as [number, number, number],
-      type: 'static' as const,
-      color: '#64748b',
-    })),
-    ...[-1, 0, 1].map((x) => ({
-      id: `wall-ch-s-${x}`,
-      position: [x, 1, 2] as [number, number, number],
-      type: 'static' as const,
-      color: '#64748b',
-    })),
-    // Bottom wall along exit bridge
-    ...[2, 3].map((x) => ({
-      id: `wall-mid-b-${x}`,
-      position: [x, 1, 1] as [number, number, number],
-      type: 'static' as const,
-      color: '#991b1b',
-    })),
-    // Top wall along exit bridge (omit [4,1,-1] for bounce-exit)
-    { id: 'wall-mid-t-2', position: [2, 1, -1], type: 'static', color: '#991b1b' },
-
-    // Exit Z-lane walls (omit [5, 1, 1] for curve-2; keep [3, 1, 1] as inner guide)
-    ...[2, 3, 4, 5].map((z) => ({
-      id: `wall-out-l-${z}`,
-      position: [3, 1, z] as [number, number, number],
-      type: 'static' as const,
-      color: '#991b1b',
-    })),
-    ...[2, 3, 4, 5].map((z) => ({
-      id: `wall-out-r-${z}`,
-      position: [5, 1, z] as [number, number, number],
-      type: 'static' as const,
-      color: '#991b1b',
-    })),
-    { id: 'wall-end', position: [4, 1, 6], type: 'static', color: '#991b1b' },
-
-    // === TWO ZERO-OVERLAP 90° REDIRECTIONS ===
-    // Bumper inside the rotor chamber: +Z (x=0) -> +X (z=0)
-    // Wait: remove rotor collision by keeping the blade in the north-east quadrant
+    // === EAST RAMP DESCENT (x = 3, z = 0: y = 0.5 -> 0.0) ===
     {
-      id: 'bounce-ch',
-      position: [-0.325, 1.0, 0.325],
+      id: 'ramp-east',
+      position: [3, 0.25, 0],
+      rotation: [Math.PI / 14, 0, 0],
+      type: 'floor',
+      color: '#991b1b',
+    },
+
+    // === LOWER COURTYARD FLOOR (y = 0.0) ===
+    // East lower lane (+Z): x = 3, z = 1..3
+    ...[1, 2, 3].map((z) => ({
+      id: `floor-e-${z}`,
+      position: [3, 0.0, z] as [number, number, number],
+      type: 'floor' as const,
+      color: '#475569',
+    })),
+    // Fake east trap branch: x = 4..5, z = 1
+    { id: 'floor-decoy-e-4', position: [4, 0.0, 1], type: 'floor', color: '#1e293b' },
+    { id: 'floor-decoy-e-5', position: [5, 0.0, 1], type: 'floor', color: '#1e293b' },
+
+    // South lower lane (-X): z = 3, x = 2..-3
+    ...[2, 1, 0, -1, -2, -3].map((x) => ({
+      id: `floor-s-${x}`,
+      position: [x, 0.0, 3] as [number, number, number],
+      type: 'floor' as const,
+      color: '#475569',
+    })),
+    // Fake south dead-end alcove: x = 0, z = 4..5
+    { id: 'floor-decoy-s-4', position: [0, 0.0, 4], type: 'floor', color: '#1e293b' },
+    { id: 'floor-decoy-s-5', position: [0, 0.0, 5], type: 'floor', color: '#1e293b' },
+
+    // West finish lane (-Z): x = -3, z = 2..0
+    ...[2, 1, 0].map((z) => ({
+      id: `floor-w-${z}`,
+      position: [-3, 0.0, z] as [number, number, number],
+      type: 'floor' as const,
+      color: '#475569',
+    })),
+
+    // === UPPER TERRACE WALLS (y = 1.5) ===
+    { id: 'wall-start-back', position: [-4, 1.5, -3], type: 'static', color: '#991b1b' },
+    // North entry walls
+    ...[-3, -2, -1, 0].map((x) => ({
+      id: `wall-n-t-${x}`,
+      position: [x, 1.5, -4] as [number, number, number],
+      type: 'static' as const,
+      color: '#991b1b',
+    })),
+    ...[-3, -2, -1, 0].map((x) => ({
+      id: `wall-n-b-${x}`,
+      position: [x, 1.5, -2] as [number, number, number],
+      type: 'static' as const,
+      color: '#991b1b',
+    })),
+    // Open 3×3 Rotor Chamber perimeter walls (strictly clear of 360° rotor sweep)
+    ...[1, 2, 3].map((x) => ({
+      id: `wall-ch-n-${x}`,
+      position: [x, 1.5, -5] as [number, number, number],
+      type: 'static' as const,
+      color: '#64748b',
+    })),
+    ...[-4, -2, -1].map((z) => ({
+      id: `wall-ch-e-${z}`,
+      position: [4, 1.5, z] as [number, number, number],
+      type: 'static' as const,
+      color: '#64748b',
+    })),
+    { id: 'wall-ch-s-1', position: [1, 1.5, -1], type: 'static', color: '#64748b' },
+    { id: 'wall-ch-s-2', position: [2, 1.5, -1], type: 'static', color: '#64748b' },
+
+    // === RAMP SIDE WALLS (y = 1.25) ===
+    { id: 'wall-ramp-l', position: [2, 1.25, 0], type: 'static', color: '#991b1b' },
+    { id: 'wall-ramp-r', position: [4, 1.25, 0], type: 'static', color: '#991b1b' },
+
+    // === LOWER COURTYARD WALLS (y = 1.0) ===
+    // East lower walls (omit [4,1,1] where decoy-east-trap sits)
+    { id: 'wall-e-l-1', position: [2, 1.0, 1], type: 'static', color: '#991b1b' },
+    { id: 'wall-e-l-2', position: [2, 1.0, 2], type: 'static', color: '#991b1b' },
+    { id: 'wall-e-r-2', position: [4, 1.0, 2], type: 'static', color: '#991b1b' },
+    // Fake east trap branch walls
+    { id: 'wall-decoy-e-n5', position: [5, 1.0, 0], type: 'static', color: '#64748b' },
+    { id: 'wall-decoy-e-s5', position: [5, 1.0, 2], type: 'static', color: '#64748b' },
+    { id: 'wall-decoy-e-end', position: [6, 1.0, 1], type: 'static', color: '#64748b' },
+
+    // South lower walls ([0,1,4] is decoy!)
+    ...[1, 0, -1, -2].map((x) => ({
+      id: `wall-s-n-${x}`,
+      position: [x, 1.0, 2] as [number, number, number],
+      type: 'static' as const,
+      color: '#991b1b',
+    })),
+    { id: 'wall-s-s-2', position: [2, 1.0, 4], type: 'static', color: '#991b1b' },
+    { id: 'wall-s-s-1', position: [1, 1.0, 4], type: 'static', color: '#991b1b' },
+    { id: 'wall-s-s-m1', position: [-1, 1.0, 4], type: 'static', color: '#991b1b' },
+    { id: 'wall-s-s-m2', position: [-2, 1.0, 4], type: 'static', color: '#991b1b' },
+    // Fake south alcove walls
+    { id: 'wall-decoy-s-l', position: [-1, 1.0, 5], type: 'static', color: '#64748b' },
+    { id: 'wall-decoy-s-r', position: [1, 1.0, 5], type: 'static', color: '#64748b' },
+    { id: 'wall-decoy-s-end', position: [0, 1.0, 6], type: 'static', color: '#64748b' },
+
+    // West finish lane walls
+    ...[2, 1, 0].map((z) => ({
+      id: `wall-w-l-${z}`,
+      position: [-4, 1.0, z] as [number, number, number],
+      type: 'static' as const,
+      color: '#991b1b',
+    })),
+    ...[1, 0].map((z) => ({
+      id: `wall-w-r-${z}`,
+      position: [-2, 1.0, z] as [number, number, number],
+      type: 'static' as const,
+      color: '#991b1b',
+    })),
+    { id: 'wall-end', position: [-3, 1.0, -1], type: 'static', color: '#991b1b' },
+
+    // === CENTRAL CLOCKWORK TOWER & UPPER TERRACE SUPPORT PLINTHS ===
+    { id: 'tower-base', position: [0, 0.0, 0], type: 'static', color: '#334155' },
+    { id: 'tower-mid', position: [0, 1.0, 0], type: 'static', color: '#64748b' },
+    { id: 'tower-top', position: [0, 2.0, 0], type: 'static', color: '#c27849' },
+    { id: 'tower-finial', position: [0, 3.0, 0], type: 'static', color: '#991b1b' },
+    { id: 'plinth-nw', position: [-3, -0.5, -3], type: 'static', color: '#334155' },
+    { id: 'plinth-ne', position: [3, -0.5, -3], type: 'static', color: '#334155' },
+    { id: 'plinth-ch', position: [1, -0.5, -3], type: 'static', color: '#334155' },
+
+    // === THREE ZERO-OVERLAP REDIRECTS (1 BUMPER + 2 SMOOTH CURVES) ===
+    // NE corner bumper: +X (z=-3) -> +Z (x=3)
+    {
+      id: 'bounce-ne',
+      position: [3.325, 1.5, -3.325],
       rotation: [0, -Math.PI / 4, 0],
       type: 'static',
       shape: 'bumper',
-      size: [1.18, 0.95, 0.2],
+      size: [1.42, 0.95, 0.22],
       color: '#4ade80',
     },
-    // Crisp 45° exit bumper: +X (z=0) -> +Z (x=4)
+    // SE corner bumper: +Z (x=3) -> -X (z=3)
     {
-      id: 'bounce-exit',
-      position: [4.325, 1.0, -0.325],
+      id: 'bounce-se',
+      position: [3.325, 1.0, 3.325],
+      rotation: [0, Math.PI / 4, 0],
+      type: 'static',
+      shape: 'bumper',
+      size: [1.42, 0.95, 0.22],
+      color: '#4ade80',
+    },
+    // SW corner bumper: -X (z=3) -> -Z (x=-3)
+    {
+      id: 'bounce-sw',
+      position: [-3.325, 1.0, 3.325],
       rotation: [0, -Math.PI / 4, 0],
       type: 'static',
       shape: 'bumper',
@@ -136,29 +207,32 @@ const level7: LevelData = {
       color: '#4ade80',
     },
 
-    // === SPINNING MOTOR ROTOR (south-east corner of 3×3 chamber; clear of path when paused) ===
+    // === SPINNING MOTOR ROTOR (open 3×3 chamber, 360° clear of all walls/bumpers) ===
     {
       id: 'rotor-clockwork',
-      position: [0.85, 0.9, 0.85],
+      position: [1.9, 1.4, -3.75],
       type: 'rotor',
-      size: [1.2, 0.72, 0.24],
+      size: [1.3, 0.72, 0.24],
       moveSpeed: 1.8,
       movePhase: 0,
       color: '#c27849',
     },
 
-    // === FLOOR BUTTON, ZAPPER & SLIDING COPPER GATE ===
-    { id: 'button-clockwork', position: [0, 0.5, -4], type: 'button', buttonId: 'btn-cw' },
-    { id: 'zapper-cw', position: [2, 0.5, 0], type: 'zapper', controlledBy: 'btn-cw' },
-    { id: 'gate-cw', position: [4, 1, 3], type: 'gate', controlledBy: 'btn-cw', color: '#c27849' },
+    // === FLOOR BUTTON, SLIDING COPPER GATE & ZAPPERS ===
+    { id: 'button-clockwork', position: [-1, 1.0, -3], type: 'button', buttonId: 'btn-cw' },
+    { id: 'gate-cw', position: [3, 1.0, 2], type: 'gate', controlledBy: 'btn-cw', color: '#c27849' },
+    { id: 'zapper-cw', position: [1, 0.5, 3], type: 'zapper', controlledBy: 'btn-cw' },
+    // Unlinked trap zapper inside the fake east branch
+    { id: 'zapper-trap-east', position: [5, 0.5, 1], type: 'zapper' },
 
-    // === ESSENTIAL GOLDEN GATES (2 required removals) ===
-    { id: 'removable-0', position: [0, 1, -3], type: 'removable', color: '#FFD700' },
-    { id: 'removable-1', position: [4, 1, 2], type: 'removable', color: '#FFD700' },
+    // === ESSENTIAL GOLDEN GATES (3 required removals) ===
+    { id: 'removable-north', position: [0, 1.5, -3], type: 'removable', color: '#FFD700' },
+    { id: 'removable-east', position: [3, 1.5, -1], type: 'removable', color: '#FFD700' },
+    { id: 'removable-south', position: [-1, 1.0, 3], type: 'removable', color: '#FFD700' },
 
-    // === DECOYS ===
-    { id: 'decoy-arch-0', position: [0, 2, -3], type: 'removable', color: '#FFD700' },
-    { id: 'decoy-arch-1', position: [4, 2, 2], type: 'removable', color: '#FFD700' },
+    // === REAL BRANCHING DECOY BLOCKS (fake trap branch & dead-end alcove) ===
+    { id: 'decoy-east-trap', position: [4, 1.0, 1], type: 'removable', color: '#FFD700' },
+    { id: 'decoy-south-branch', position: [0, 1.0, 4], type: 'removable', color: '#FFD700' },
   ],
 };
 
