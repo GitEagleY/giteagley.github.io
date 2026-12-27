@@ -5,7 +5,7 @@ import { RollButton } from './RollButton';
 import { StarDisplay } from './StarDisplay';
 import { useStarRating } from '../../hooks/useStarRating';
 import { useArcadeControls } from '../../hooks/useArcadeControls';
-import { MenuIcon, RetryIcon, SoundOnIcon, SoundMuteIcon, HelpIcon } from '../ui/Icons';
+import { MenuIcon, RetryIcon, SoundOnIcon, SoundMuteIcon, HelpIcon, UndoIcon } from '../ui/Icons';
 import { getBallAppearance, isChaosSpeed } from '../../physics/physicsConfig';
 import { audioManager } from '../../audio/audioManager';
 import type { LevelData } from '../../levels/types';
@@ -140,6 +140,8 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
   const closeTutorial = useGameStore((s) => s.closeTutorial);
   const obstaclesMoving = useGameStore((s) => s.obstaclesMoving);
   const toggleObstaclesMoving = useGameStore((s) => s.toggleObstaclesMoving);
+  const canUndo = useGameStore((s) => s.phase === 'PLAYING' && s.removalHistory.length > 0);
+  const undoLastRemoval = useGameStore((s) => s.undoLastRemoval);
   const muted = useAudioStore((s) => s.muted);
   const sfxVolume = useAudioStore((s) => s.sfxVolume);
   const toggleMute = useAudioStore((s) => s.toggleMute);
@@ -167,6 +169,14 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
     audioManager.resume();
     audioManager.playSwitchClick(sfxVolume, muted);
   }, [toggleObstaclesMoving, sfxVolume, muted]);
+
+  const handleUndo = useCallback(() => {
+    const restored = undoLastRemoval();
+    if (restored) {
+      audioManager.resume();
+      audioManager.playBlockUndo(sfxVolume, muted);
+    }
+  }, [undoLastRemoval, sfxVolume, muted]);
 
   return (
     <div
@@ -289,15 +299,33 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
             <RollButton />
           </div>
 
-          <button
-            type="button"
-            onClick={onReset}
-            aria-label="Restart current level"
-            className="pixel-btn min-h-[48px] sm:min-h-[52px] px-3 sm:px-4 py-2.5 flex items-center gap-2 font-pixel text-[10px] shrink-0"
-          >
-            <RetryIcon className="w-4 h-4 text-[#22c55e] shrink-0" />
-            <span>Restart</span>
-          </button>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {phase === 'PLAYING' && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={!canUndo}
+                aria-label="Undo last removed block"
+                title="Undo (Z / Ctrl+Z)"
+                className={[
+                  'pixel-btn min-h-[48px] sm:min-h-[52px] px-2.5 sm:px-3 py-2.5 flex items-center gap-1.5 font-pixel text-[10px] shrink-0',
+                  !canUndo ? 'opacity-45 cursor-not-allowed' : '',
+                ].join(' ')}
+              >
+                <UndoIcon className="w-4 h-4 text-[#fbbf24] shrink-0" />
+                <span className="hidden sm:inline">Undo</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onReset}
+              aria-label="Restart current level"
+              className="pixel-btn min-h-[48px] sm:min-h-[52px] px-3 sm:px-4 py-2.5 flex items-center gap-2 font-pixel text-[10px] shrink-0"
+            >
+              <RetryIcon className="w-4 h-4 text-[#22c55e] shrink-0" />
+              <span>Restart</span>
+            </button>
+          </div>
         </div>
       </footer>
     </div>

@@ -2,7 +2,7 @@ import { useRef, useState, useCallback, useMemo, useEffect, memo } from 'react';
 import { RigidBody, CoefficientCombineRule } from '@react-three/rapier';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { BlockDefinition } from '../../levels/types';
+import type { BlockDefinition, Position3D } from '../../levels/types';
 import { getBlockMaterial, getBlockSize } from '../../physics/physicsConfig';
 import { getVoxelTexture, type VoxelTextureKind } from './voxelTextures';
 import { getSharedBoxGeometry, getSharedStandardMaterial } from './sharedAssets';
@@ -10,9 +10,13 @@ import { useGameStore } from '../../store/gameStore';
 import { useAudioStore } from '../../store/audioStore';
 import { audioManager } from '../../audio/audioManager';
 
+const CLICK_DRAG_THRESHOLD_PX = 6;
+const POP_IN_DURATION = 0.18;
+
 interface VoxelBlockProps {
   block: BlockDefinition;
   theme?: string;
+  onBlockBurst?: (position: Position3D, color: string, size: Position3D) => void;
 }
 
 function getDefaultColor(type: BlockDefinition['type']): string {
@@ -87,10 +91,12 @@ const StaticVoxelBlock = memo(function StaticVoxelBlock({ block, theme = 'meadow
   );
 });
 
-/** Removable golden block — pulses gently and can be tapped during PLANNING. */
-const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = 'meadow' }: VoxelBlockProps) {
+/** Removable golden block — drag-safe tap/click removal with pop-in scale and shatter burst. */
+const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = 'meadow', onBlockBurst }: VoxelBlockProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
   const elapsedRef = useRef(0);
+  const popInRef = useRef(0);
+  const pointerDownRef = useRef<{ x: number; y: number; id: number } | null>(null);
   const [hovered, setHovered] = useState(false);
 
   const phase = useGameStore((s) => s.phase);
@@ -101,7 +107,8 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = '
 
   const isInteractive = phase === 'PLAYING';
   const isHovered = hovered && isInteractive;
-  const [sx, sy, sz] = getBlockSize(block);
+  const size = getBlockSize(block);
+  const [sx, sy, sz] = size;
   const mat = getBlockMaterial(block, ballSpeed);
   const baseColor = block.color ?? getDefaultColor(block.type);
   const texture = useMemo(
@@ -139,26 +146,50 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = '
   }, [material]);
 
   useFrame((_, delta) => {
-    elapsedRef.current += delta;
-    if (meshRef.current) {
-      const m = meshRef.current.material as THREE.MeshStandardMaterial;
-      m.emissiveIntensity = isHovered
-        ? 0.65
-        : 0.22 + Math.sin(elapsedRef.current * 2.5) * 0.15;
+    const dt = Math.min(delta, 0.05);
+    elapsedRef.current += dt;
+    const mesh = meshRef.current;
+    if (!mesh) return;
+
+    // Springy pop-in scale when mounted (including Undo restore).
+    if (popInRef.current < POP_IN_DURATION) {
+      popInRef.current = Math.min(POP_IN_DURATION, popInRef.current + dt);
+      const t = popInRef.current / POP_IN_DURATION;
+      const scale = t < 0.7 ? 0.25 + (t / 0.7) * 0.83 : 1.08 - ((t - 0.7) / 0.3) * 0.08;
+      mesh.scale.setScalar(scale);
     }
+
+    const m = mesh.material as THREE.MeshStandardMaterial;
+    m.emissiveIntensity = isHovered
+      ? 0.65
+      : 0.22 + Math.sin(elapsedRef.current * 2.5) * 0.15;
   });
 
-  const handleClick = useCallback((e: { stopPropagation: () => void }) => {
+  const handlePointerDown = useCallback((e: { clientX: number; clientY: number; pointerId: number }) => {
     if (!isInteractive) return;
+    pointerDownRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  }, [isInteractive]);
+
+  const handlePointerUp = useCallback((e: { clientX: number; clientY: number; pointerId: number; stopPropagation: () => void }) => {
+    const down = pointerDownRef.current;
+    pointerDownRef.current = null;
+    if (!isInteractive || !down || down.id !== e.pointerId) return;
+    // Ignore drags so orbiting the camera never accidentally removes a golden block.
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= CLICK_DRAG_THRESHOLD_PX) return;
+
     e.stopPropagation();
+    onBlockBurst?.(block.position, baseColor, size);
     // Remove block before audio so an audio error can never block gameplay.
     removeBlock(block.id);
     audioManager.resume();
     audioManager.playBlockPop(sfxVolume, muted);
-  }, [isInteractive, removeBlock, block.id, sfxVolume, muted]);
+  }, [isInteractive, onBlockBurst, block.position, block.id, baseColor, size, removeBlock, sfxVolume, muted]);
 
   const handlePointerOver = useCallback(() => setHovered(true), []);
-  const handlePointerOut = useCallback(() => setHovered(false), []);
+  const handlePointerOut = useCallback(() => {
+    setHovered(false);
+    pointerDownRef.current = null;
+  }, []);
 
   return (
     <RigidBody
@@ -173,7 +204,9 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = '
         ref={meshRef}
         geometry={geometry}
         material={material}
-        onPointerDown={isInteractive ? handleClick : undefined}
+        scale={[0.25, 0.25, 0.25]}
+        onPointerDown={isInteractive ? handlePointerDown : undefined}
+        onPointerUp={isInteractive ? handlePointerUp : undefined}
         onPointerOver={isInteractive ? handlePointerOver : undefined}
         onPointerOut={isInteractive ? handlePointerOut : undefined}
         castShadow
@@ -183,8 +216,8 @@ const RemovableVoxelBlock = memo(function RemovableVoxelBlock({ block, theme = '
   );
 });
 
-export const VoxelBlock = memo(function VoxelBlock({ block, theme }: VoxelBlockProps) {
+export const VoxelBlock = memo(function VoxelBlock({ block, theme, onBlockBurst }: VoxelBlockProps) {
   return block.type === 'removable'
-    ? <RemovableVoxelBlock block={block} theme={theme} />
+    ? <RemovableVoxelBlock block={block} theme={theme} onBlockBurst={onBlockBurst} />
     : <StaticVoxelBlock block={block} theme={theme} />;
 });

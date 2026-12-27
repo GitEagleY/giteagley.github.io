@@ -31,10 +31,26 @@ describe('gameStore guarded transitions', () => {
     store.removeBlock('a');
     store.removeBlock('a');
     expect(useGameStore.getState().removedBlockIds.size).toBe(1);
+    expect(useGameStore.getState().removalHistory).toEqual(['a']);
 
     store.startRoll();
     store.removeBlock('b');
     expect(useGameStore.getState().removedBlockIds.has('b')).toBe(false);
+    expect(useGameStore.getState().undoLastRemoval()).toBeNull();
+  });
+
+  it('undoes removed blocks in LIFO order during PLAYING and clears on reset', () => {
+    const store = useGameStore.getState();
+    store.removeBlock('a');
+    store.removeBlock('b');
+    expect(store.undoLastRemoval()).toBe('b');
+    expect(useGameStore.getState().removedBlockIds.has('b')).toBe(false);
+    expect(useGameStore.getState().removedBlockIds.has('a')).toBe(true);
+    expect(useGameStore.getState().removalHistory).toEqual(['a']);
+
+    store.resetLevel();
+    expect(useGameStore.getState().removalHistory).toEqual([]);
+    expect(useGameStore.getState().removedBlockIds.size).toBe(0);
   });
 
   it('resets run state when leaving game to menu or level select', () => {

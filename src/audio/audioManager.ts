@@ -82,6 +82,30 @@ class AudioManager {
     });
   }
 
+  playBlockUndo(sfxVolume: number, muted: boolean): void {
+    this.safePlay('blockUndo', sfxVolume, muted, (ctx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.frequency.setValueAtTime(280, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(620, ctx.currentTime + 0.09);
+
+      const vol = this.safeVolume(sfxVolume * 0.24);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.12);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+    });
+  }
+
   playLevelComplete(sfxVolume: number, muted: boolean): void {
     this.safePlay('levelComplete', sfxVolume, muted, (ctx) => {
       const notes = [523.25, 659.25, 783.99, 1046.5]; // C E G C

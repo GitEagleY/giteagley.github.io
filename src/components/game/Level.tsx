@@ -1,6 +1,7 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { VoxelBlock } from './VoxelBlock';
+import { BlockBurstFX, type BlockBurstFXHandle } from './BlockBurstFX';
 import {
   BoosterPadBlock,
   CurvedBlock,
@@ -15,7 +16,7 @@ import {
 import { LevelDecor } from './LevelDecor';
 import { FinishLine } from './FinishLine';
 import { Ball } from './Ball';
-import type { BlockDefinition, LevelData } from '../../levels/types';
+import type { BlockDefinition, LevelData, Position3D } from '../../levels/types';
 import { useGameStore } from '../../store/gameStore';
 
 interface LevelProps {
@@ -28,6 +29,11 @@ export function Level({ level }: LevelProps) {
   const obstaclesMoving = useGameStore((s) => s.obstaclesMoving);
   const moverTimeRef = useRef(0);
   const wasRollingRef = useRef(false);
+  const burstRef = useRef<BlockBurstFXHandle>(null);
+
+  const handleBlockBurst = useCallback((position: Position3D, color: string, size: Position3D) => {
+    burstRef.current?.spawn(position, color, size);
+  }, []);
 
   // Advance shared kinematic obstacle clock only while obstaclesMoving is true;
   // reset cleanly to 0 when returning to PLAYING after a roll.
@@ -71,13 +77,14 @@ export function Level({ level }: LevelProps) {
       case 'portal':
         return <PortalPadBlock key={block.id} block={block} />;
       default:
-        return <VoxelBlock key={block.id} block={block} theme={level.theme} />;
+        return <VoxelBlock key={block.id} block={block} theme={level.theme} onBlockBurst={handleBlockBurst} />;
     }
   };
 
   return (
     <group>
       {visibleBlocks.map(renderBlock)}
+      <BlockBurstFX ref={burstRef} />
       <LevelDecor level={level} />
       <FinishLine position={level.finishPosition} />
       <Ball

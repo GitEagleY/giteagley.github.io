@@ -80,4 +80,23 @@ describe('useArcadeControls', () => {
     fireEvent.keyDown(window, { key: 'm' });
     expect(useGameStore.getState().obstaclesMoving).toBe(false);
   });
+
+  it('undoes last removed block with Z or Ctrl+Z during PLAYING only', () => {
+    render(<ControlsFixture onReset={() => {}} onMenu={() => {}} />);
+    useGameStore.getState().removeBlock('a');
+    useGameStore.getState().removeBlock('b');
+
+    fireEvent.keyDown(window, { key: 'z' });
+    expect(useGameStore.getState().removedBlockIds.has('b')).toBe(false);
+    expect(useGameStore.getState().removedBlockIds.has('a')).toBe(true);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(useGameStore.getState().removedBlockIds.size).toBe(0);
+
+    // Ignored during ROLLING
+    useGameStore.getState().removeBlock('c');
+    useGameStore.getState().startRoll();
+    fireEvent.keyDown(window, { key: 'z' });
+    expect(useGameStore.getState().removedBlockIds.has('c')).toBe(true);
+  });
 });

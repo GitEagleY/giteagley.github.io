@@ -90,3 +90,9 @@ export const HelpIcon = ({ className = 'w-5 h-5' }: IconProps) => (
     <path d="M3 2h6v1h1v3H9v1H7v1H5V6h2V5h1V4H4v1H2V3h1zm2 7h2v2H5z" />
   </svg>
 );
+
+export const UndoIcon = ({ className = 'w-5 h-5' }: IconProps) => (
+  <svg {...baseProps(className)}>
+    <path d="M4 2h2v1H5v1H4v1h5v1h1v3H9v1H5V8h3V7H4v1h1v1H4V8H3V7H2V5h1V4h1V3h1z" />
+  </svg>
+);

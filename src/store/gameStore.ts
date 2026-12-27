@@ -9,6 +9,7 @@ interface GameState {
   phase: GamePhase;
   currentLevelId: number;
   removedBlockIds: Set<string>;
+  removalHistory: string[];
   activatedButtonIds: Set<string>;
   obstaclesMoving: boolean;
   elapsedTime: number;
@@ -19,6 +20,7 @@ interface GameState {
   startRoll: () => void;
   finishRun: (outcome: 'WIN' | FailReason, finalTime: number) => boolean;
   removeBlock: (id: string) => void;
+  undoLastRemoval: () => string | null;
   activateButton: (buttonId: string) => void;
   toggleObstaclesMoving: () => void;
   setObstaclesMoving: (moving: boolean) => void;
@@ -34,6 +36,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   phase: 'MENU',
   currentLevelId: 1,
   removedBlockIds: new Set(),
+  removalHistory: [],
   activatedButtonIds: new Set(),
   obstaclesMoving: true,
   elapsedTime: 0,
@@ -47,6 +50,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       currentLevelId: id,
       phase: 'PLAYING',
       removedBlockIds: new Set(),
+      removalHistory: [],
       activatedButtonIds: new Set(),
       obstaclesMoving: true,
       elapsedTime: 0,
@@ -84,7 +88,18 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (state.removedBlockIds.has(id)) return;
     const next = new Set(state.removedBlockIds);
     next.add(id);
-    set({ removedBlockIds: next });
+    set({ removedBlockIds: next, removalHistory: [...state.removalHistory, id] });
+  },
+
+  undoLastRemoval: () => {
+    const state = get();
+    if (state.phase !== 'PLAYING' || state.removalHistory.length === 0) return null;
+    const nextHistory = state.removalHistory.slice(0, -1);
+    const restoredId = state.removalHistory[state.removalHistory.length - 1];
+    const nextRemoved = new Set(state.removedBlockIds);
+    nextRemoved.delete(restoredId);
+    set({ removedBlockIds: nextRemoved, removalHistory: nextHistory });
+    return restoredId;
   },
 
   activateButton: (buttonId) => {
@@ -102,6 +117,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     logger.debug('resetLevel -> PLAYING');
     set({
       removedBlockIds: new Set(),
+      removalHistory: [],
       activatedButtonIds: new Set(),
       obstaclesMoving: true,
       elapsedTime: 0,
@@ -115,6 +131,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({
       phase: target,
       removedBlockIds: new Set(),
+      removalHistory: [],
       activatedButtonIds: new Set(),
       obstaclesMoving: true,
       elapsedTime: 0,
