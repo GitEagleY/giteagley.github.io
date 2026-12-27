@@ -1,29 +1,32 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
+import { useAudioStore } from '../store/audioStore';
 import { SPEED_PRESETS } from '../utils/constants';
 import { audioManager } from '../audio/audioManager';
 
 interface UseArcadeControlsOptions {
   onReset: () => void;
   onMenu: () => void;
+  hasMovers?: boolean;
 }
 
 /**
  * Classic arcade keyboard shortcuts during gameplay:
  * - Space: launch the ball (when in PLAYING)
  * - R: restart the level (when in PLAYING or ROLLING)
+ * - M: toggle moving obstacles / rotors (when level has movers)
  * - 1-4: switch ball launch speed preset (when in PLAYING)
- * - Escape: return to level select (when no modal dialog is open)
+ * - Escape: close tutorial if open, otherwise return to level select
  */
-export function useArcadeControls({ onReset, onMenu }: UseArcadeControlsOptions): void {
+export function useArcadeControls({ onReset, onMenu, hasMovers = false }: UseArcadeControlsOptions): void {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
 
-      const { phase, startRoll, setBallSpeed } = useGameStore.getState();
+      const { phase, startRoll, setBallSpeed, toggleObstaclesMoving } = useGameStore.getState();
       if (phase === 'WIN' || phase === 'FAIL') return;
 
       if (event.code === 'Space' && phase === 'PLAYING') {
@@ -36,6 +39,15 @@ export function useArcadeControls({ onReset, onMenu }: UseArcadeControlsOptions)
       if (event.key === 'r' || event.key === 'R') {
         event.preventDefault();
         onReset();
+        return;
+      }
+
+      if ((event.key === 'm' || event.key === 'M') && hasMovers) {
+        event.preventDefault();
+        toggleObstaclesMoving();
+        const { sfxVolume, muted } = useAudioStore.getState();
+        audioManager.resume();
+        audioManager.playSwitchClick(sfxVolume, muted);
         return;
       }
 
@@ -61,5 +73,5 @@ export function useArcadeControls({ onReset, onMenu }: UseArcadeControlsOptions)
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onReset, onMenu]);
+  }, [onReset, onMenu, hasMovers]);
 }

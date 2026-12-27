@@ -81,4 +81,40 @@ describe('TutorialOverlay', () => {
     expect(useGameStore.getState().tutorialOpen).toBe(false);
     expect(useProgressStore.getState().tutorialSeen).toBe(true);
   });
+
+  it('renders a contextual NEW MECHANIC card when level.mechanicTip is present', () => {
+    useGameStore.getState().openTutorial();
+    const { getByText } = render(
+      <TutorialOverlay
+        level={{
+          id: 2,
+          name: 'Test',
+          theme: 'meadow',
+          parTime: 10,
+          optimalRemovals: 1,
+          solution: [],
+          ballStart: [0, 2, 0],
+          finishPosition: [0, 0.5, 4],
+          blocks: [],
+          timeLimit: 30,
+          launchDirection: [0, 0, 1],
+          description: '',
+          mechanicTip: {
+            id: 'curve',
+            title: 'Smooth Curves',
+            body: 'Rounded corners bend the ball smoothly.',
+            hint: 'Try rolling!',
+            icon: 'curve',
+          },
+        }}
+      />
+    );
+
+    expect(getByText('NEW MECHANIC')).toBeTruthy();
+    expect(getByText('Smooth Curves')).toBeTruthy();
+
+    fireEvent.click(getByText('GOT IT!'));
+    expect(useGameStore.getState().tutorialOpen).toBe(false);
+    expect(useProgressStore.getState().seenTips).toContain('curve');
+  });
 });

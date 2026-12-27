@@ -5,8 +5,16 @@ import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { SPEED_PRESETS } from '../utils/constants';
 
-function ControlsFixture({ onReset, onMenu }: { onReset: () => void; onMenu: () => void }) {
-  useArcadeControls({ onReset, onMenu });
+function ControlsFixture({
+  onReset,
+  onMenu,
+  hasMovers = false,
+}: {
+  onReset: () => void;
+  onMenu: () => void;
+  hasMovers?: boolean;
+}) {
+  useArcadeControls({ onReset, onMenu, hasMovers });
   return null;
 }
 
@@ -59,5 +67,17 @@ describe('useArcadeControls', () => {
     expect(useGameStore.getState().tutorialOpen).toBe(false);
     expect(useProgressStore.getState().tutorialSeen).toBe(true);
     expect(onMenu).not.toHaveBeenCalled();
+  });
+
+  it('toggles moving obstacles with M key only when level has movers', () => {
+    const { rerender } = render(<ControlsFixture onReset={() => {}} onMenu={() => {}} hasMovers={false} />);
+    expect(useGameStore.getState().obstaclesMoving).toBe(true);
+
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(useGameStore.getState().obstaclesMoving).toBe(true);
+
+    rerender(<ControlsFixture onReset={() => {}} onMenu={() => {}} hasMovers={true} />);
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(useGameStore.getState().obstaclesMoving).toBe(false);
   });
 });

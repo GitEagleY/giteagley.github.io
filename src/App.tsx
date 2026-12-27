@@ -139,7 +139,13 @@ function App() {
       startTransition(() => {
         setCanvasActivated(true);
         setCurrentLevel(id);
-        if (forceTutorial || (id === 1 && !useProgressStore.getState().tutorialSeen)) {
+        const targetLevel = getLevel(id);
+        const { tutorialSeen, seenTips } = useProgressStore.getState();
+        const shouldShowBaseTutorial = id === 1 && !tutorialSeen;
+        const shouldShowMechanicTip =
+          targetLevel.mechanicTip !== undefined && !seenTips.includes(targetLevel.mechanicTip.id);
+
+        if (forceTutorial || shouldShowBaseTutorial || shouldShowMechanicTip) {
           openTutorial();
         }
         setScreen('GAME');
@@ -189,7 +195,7 @@ function App() {
           </CanvasErrorBoundary>
 
           {isGameActive && <HUD level={currentLevel} onReset={handleReset} onMenu={goToLevelSelect} />}
-          {isGameActive && <TutorialOverlay />}
+          {isGameActive && <TutorialOverlay level={currentLevel} />}
 
           {isGameActive && phase === 'WIN' && (
             <WinScreen

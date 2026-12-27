@@ -7,6 +7,7 @@ import { useStarRating } from '../../hooks/useStarRating';
 import { useArcadeControls } from '../../hooks/useArcadeControls';
 import { MenuIcon, RetryIcon, SoundOnIcon, SoundMuteIcon, HelpIcon } from '../ui/Icons';
 import { getBallAppearance, isChaosSpeed } from '../../physics/physicsConfig';
+import { audioManager } from '../../audio/audioManager';
 import type { LevelData } from '../../levels/types';
 import { SPEED_PRESETS } from '../../utils/constants';
 
@@ -26,11 +27,19 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
   const tutorialOpen = useGameStore((s) => s.tutorialOpen);
   const openTutorial = useGameStore((s) => s.openTutorial);
   const closeTutorial = useGameStore((s) => s.closeTutorial);
+  const obstaclesMoving = useGameStore((s) => s.obstaclesMoving);
+  const toggleObstaclesMoving = useGameStore((s) => s.toggleObstaclesMoving);
   const muted = useAudioStore((s) => s.muted);
+  const sfxVolume = useAudioStore((s) => s.sfxVolume);
   const toggleMute = useAudioStore((s) => s.toggleMute);
   const isRolling = phase === 'ROLLING';
 
-  useArcadeControls({ onReset, onMenu });
+  const hasMovers = useMemo(
+    () => level.blocks.some((b) => b.type === 'mover' || b.type === 'rotor'),
+    [level.blocks]
+  );
+
+  useArcadeControls({ onReset, onMenu, hasMovers });
 
   const stars = useStarRating(level, elapsedTime, removedBlockIds.size);
   const totalRemovables = useMemo(
@@ -155,6 +164,34 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
 
       {/* Bottom Controls Dock */}
       <footer className="w-full max-w-5xl mx-auto flex flex-col gap-2.5 pointer-events-auto">
+        {hasMovers && (phase === 'PLAYING' || phase === 'ROLLING') && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                toggleObstaclesMoving();
+                audioManager.resume();
+                audioManager.playSwitchClick(sfxVolume, muted);
+              }}
+              aria-pressed={obstaclesMoving}
+              aria-label={obstaclesMoving ? 'Pause moving obstacles' : 'Resume moving obstacles'}
+              className={[
+                obstaclesMoving ? 'pixel-btn-amber' : 'pixel-btn',
+                'min-h-[44px] px-4 py-2 font-pixel text-[9px] sm:text-[10px] tracking-wide flex items-center gap-2',
+              ].join(' ')}
+            >
+              <span
+                aria-hidden="true"
+                className={[
+                  'w-2.5 h-2.5 border border-black inline-block',
+                  obstaclesMoving ? 'bg-[#22c55e]' : 'bg-[#ef4444]',
+                ].join(' ')}
+              />
+              <span>{obstaclesMoving ? 'MOVERS: ON (M)' : 'MOVERS: PAUSED (M)'}</span>
+            </button>
+          </div>
+        )}
+
         {phase === 'PLAYING' && (
           <div className="flex flex-col items-center gap-1.5">
             <div

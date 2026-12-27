@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useProgressStore } from '../../store/progressStore';
+import type { LevelData, MechanicTip, MechanicTipIcon } from '../../levels/types';
 
 interface StepDef {
   title: string;
@@ -36,7 +37,7 @@ const STEPS: readonly StepDef[] = [
   },
 ];
 
-function StepIcon({ kind }: { kind: StepDef['icon'] }) {
+function StepIcon({ kind }: { kind: StepDef['icon'] | MechanicTipIcon }) {
   switch (kind) {
     case 'camera':
       return (
@@ -67,7 +68,124 @@ function StepIcon({ kind }: { kind: StepDef['icon'] }) {
           <path d="M3 1h2v1h2v1h2v1h1v4H9v1H7v1H5v1H3z" />
         </svg>
       );
+    case 'curve':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 text-[#c27849] shrink-0" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <path d="M2 2h4v2h2v2h2v4H7V7H5V5H2z" />
+        </svg>
+      );
+    case 'pushable':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="8" height="8" fill="#b45309" />
+          <rect x="3" y="3" width="6" height="6" fill="#d97706" />
+          <path d="M3 3h1v1h1v1h1v1h1v1h1v1h1v1H8V8H7V7H6V6H5V5H4V4H3z" fill="#fef08a" />
+        </svg>
+      );
+    case 'button':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="7" width="8" height="3" fill="#a89f91" />
+          <rect x="3" y="4" width="6" height="3" fill="#ef4444" />
+          <rect x="5" y="1" width="2" height="3" fill="#fca5a5" />
+        </svg>
+      );
+    case 'zapper':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="8" width="8" height="2" fill="#facc15" />
+          <path d="M6 1h2v3H6v1h2v2H5v1H4V5h2V4H4V2h2z" fill="#38bdf8" />
+        </svg>
+      );
+    case 'mover':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="8" height="8" fill="#c27849" />
+          <path d="M4 4h4v4H4zm1 1v2h2V5z" fill="#f8fafc" />
+        </svg>
+      );
+    case 'rotor':
+      return (
+        <svg viewBox="0 0 12 12" className="w-6 h-6 shrink-0" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="1" y="5" width="10" height="2" fill="#c27849" />
+          <rect x="5" y="1" width="2" height="10" fill="#c27849" />
+          <rect x="4" y="4" width="4" height="4" fill="#38bdf8" />
+        </svg>
+      );
   }
+}
+
+function MechanicTipCard({ tip }: { tip: MechanicTip }) {
+  const phase = useGameStore((s) => s.phase);
+  const closeTutorial = useGameStore((s) => s.closeTutorial);
+  const markTipSeen = useProgressStore((s) => s.markTipSeen);
+
+  const dismiss = useCallback(() => {
+    markTipSeen(tip.id);
+    closeTutorial();
+  }, [markTipSeen, tip.id, closeTutorial]);
+
+  useEffect(() => {
+    if (phase === 'ROLLING') {
+      dismiss();
+    }
+  }, [phase, dismiss]);
+
+  return (
+    <div
+      className="absolute inset-x-0 z-40 pointer-events-none flex justify-center px-3"
+      style={{
+        top: 'calc(max(10px, env(safe-area-inset-top, 0px)) + 68px)',
+      }}
+      role="region"
+      aria-label={`New mechanic: ${tip.title}`}
+    >
+      <div
+        data-tutorial-card
+        className="pixel-box-gold pointer-events-auto w-full max-w-sm p-3.5 sm:p-4 text-left animate-modal"
+      >
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span className="font-pixel text-[8px] sm:text-[9px] text-[#38bdf8] tracking-wider">
+            NEW MECHANIC
+          </span>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="font-pixel text-[8px] sm:text-[9px] text-neutral-300 hover:text-white underline underline-offset-2 px-1.5 py-1 min-h-[32px] shrink-0"
+          >
+            SKIP
+          </button>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 bg-[#0b0718] border-2 border-[#3b2f8a] flex items-center justify-center shrink-0">
+            <StepIcon kind={tip.icon} />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <h2 className="font-pixel text-[10px] sm:text-[11px] text-white pixel-text-shadow leading-snug">
+              {tip.title}
+            </h2>
+            <p className="text-[11px] sm:text-xs text-neutral-300 leading-relaxed">
+              {tip.body}
+            </p>
+            <p className="font-pixel text-[8px] text-[#22c55e] pt-0.5">
+              {tip.hint}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end mt-3">
+          <button
+            type="button"
+            onClick={dismiss}
+            className="pixel-btn-green min-h-[40px] px-4 py-1.5 font-pixel text-[9px] tracking-wide"
+          >
+            GOT IT!
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function TutorialCard() {
@@ -171,7 +289,6 @@ function TutorialCard() {
         data-tutorial-card
         className="pixel-box-gold pointer-events-auto w-full max-w-sm p-3.5 sm:p-4 text-left animate-modal"
       >
-        {/* Header row: step badge + progress pips + Skip */}
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2">
             <span className="font-pixel text-[8px] sm:text-[9px] text-[#fbbf24] tracking-wider">
@@ -199,7 +316,6 @@ function TutorialCard() {
           </button>
         </div>
 
-        {/* Body */}
         <div className="flex items-start gap-3" aria-live="polite">
           <div className="w-10 h-10 bg-[#0b0718] border-2 border-[#3b2f8a] flex items-center justify-center shrink-0">
             <StepIcon kind={current.icon} />
@@ -217,7 +333,6 @@ function TutorialCard() {
           </div>
         </div>
 
-        {/* Footer navigation buttons */}
         <div className="flex items-center justify-end gap-2 mt-3">
           {step > 0 && (
             <button
@@ -251,10 +366,14 @@ function TutorialCard() {
   );
 }
 
-export function TutorialOverlay() {
+export function TutorialOverlay({ level }: { level?: LevelData }) {
   const tutorialOpen = useGameStore((s) => s.tutorialOpen);
   const phase = useGameStore((s) => s.phase);
 
   if (!tutorialOpen || phase === 'WIN' || phase === 'FAIL') return null;
+
+  if (level?.mechanicTip) {
+    return <MechanicTipCard key={level.mechanicTip.id} tip={level.mechanicTip} />;
+  }
   return <TutorialCard />;
 }
