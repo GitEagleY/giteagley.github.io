@@ -7,14 +7,24 @@ export type BlockType =
   | 'zapper'
   | 'mover'
   | 'rotor'
-  | 'pushable';
+  | 'pushable'
+  | 'booster'
+  | 'portal';
 
 /** Collider/mesh shape: a regular voxel cube, thin 45° deflector, or smooth 90° curve. */
 export type BlockShape = 'cube' | 'bumper' | 'curve';
 
 export type Position3D = [number, number, number];
 
-export type MechanicTipIcon = 'curve' | 'pushable' | 'button' | 'zapper' | 'mover' | 'rotor';
+export type MechanicTipIcon =
+  | 'curve'
+  | 'pushable'
+  | 'button'
+  | 'zapper'
+  | 'mover'
+  | 'rotor'
+  | 'booster'
+  | 'portal';
 
 export interface MechanicTip {
   id: string;
@@ -45,8 +55,22 @@ export interface BlockDefinition {
   movePhase?: number;
   /** Optional custom box dimensions [w, h, d] (e.g., rotor blade or wide gate). */
   size?: Position3D;
-  /** Arc radius for shape === 'curve' (defaults to 1.45). */
+  /** Arc radius for shape === 'curve' (defaults to 0.95). */
   curveRadius?: number;
+  /** Normalized XZ launch direction for type === 'booster'. */
+  boostDirection?: Position3D;
+  /** Minimum horizontal speed applied by type === 'booster' (defaults to 9.5). */
+  boostSpeed?: number;
+  /** Vertical jump velocity applied by type === 'booster' (defaults to 4.2). */
+  boostUp?: number;
+  /** Identifier for a teleport pipe pad (type === 'portal'). */
+  portalId?: string;
+  /** Linked destination portalId (type === 'portal'). */
+  targetPortalId?: string;
+  /** Normalized XZ exit direction when emerging from this portal. */
+  exitDirection?: Position3D;
+  /** Accent color shared by a linked portal pair. */
+  portalColor?: string;
 }
 
 export interface LevelData {

@@ -29,6 +29,10 @@ function getDefaultColor(type: BlockDefinition['type']): string {
       return '#ef4444';
     case 'zapper':
       return '#facc15';
+    case 'booster':
+      return '#22c55e';
+    case 'portal':
+      return '#38bdf8';
   }
 }
 

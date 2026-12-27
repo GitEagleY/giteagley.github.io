@@ -182,6 +182,58 @@ class AudioManager {
       };
     });
   }
+
+  playBooster(sfxVolume: number, muted: boolean): void {
+    this.safePlay('booster', sfxVolume, muted, (ctx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      const t = ctx.currentTime;
+      osc.frequency.setValueAtTime(240, t);
+      osc.frequency.exponentialRampToValueAtTime(720, t + 0.2);
+
+      const vol = this.safeVolume(sfxVolume * 0.28);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+
+      osc.start(t);
+      osc.stop(t + 0.22);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+    });
+  }
+
+  playPortalWarp(sfxVolume: number, muted: boolean): void {
+    this.safePlay('portalWarp', sfxVolume, muted, (ctx) => {
+      const notes = [880, 440, 1174.66];
+      const vol = this.safeVolume(sfxVolume * 0.22);
+
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const t = ctx.currentTime + i * 0.055;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+
+        osc.start(t);
+        osc.stop(t + 0.14);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+        };
+      });
+    });
+  }
 }
 
 export const audioManager = new AudioManager();

@@ -15,6 +15,7 @@ import {
   computeLaunchVelocity,
   computeMoverPosition,
   computeRotorAngle,
+  evaluateSpecialPads,
   getBallMaterial,
   getBlockHalfExtents,
   getBlockMaterial,
@@ -35,6 +36,9 @@ export interface SimulationResult {
   time: number;
   /** Ball position sampled twice per second — useful to debug failures. */
   path: string[];
+  activatedButtons: string[];
+  usedBoosters: string[];
+  usedPortals: string[];
 }
 
 let rapierReady: Promise<void> | null = null;
@@ -70,8 +74,15 @@ export async function simulateLevel(
 
     for (const block of level.blocks) {
       if (removedIds.has(block.id)) continue;
-      // Floor pressure buttons and zappers are non-blocking trigger pads on top of floor tiles
-      if (block.type === 'button' || block.type === 'zapper') continue;
+      // Floor trigger pads are non-blocking sensors resting on floor tiles
+      if (
+        block.type === 'button' ||
+        block.type === 'zapper' ||
+        block.type === 'booster' ||
+        block.type === 'portal'
+      ) {
+        continue;
+      }
 
       const mat = getBlockMaterial(block, speed);
 
@@ -207,6 +218,9 @@ export async function simulateLevel(
 
     const tracker = new RunTracker(level);
     const activatedButtons = new Set<string>();
+    const usedBoosters = new Set<string>();
+    const usedPortals = new Set<string>();
+    const padCooldowns = new Map<string, number>();
     const chaos = isChaosSpeed(speed);
     const path: string[] = [];
     const maxSteps = Math.ceil((level.timeLimit + 2) / FIXED_TIMESTEP);
@@ -250,13 +264,46 @@ export async function simulateLevel(
         }
       }
       if (triggers.zapped) {
-        return { outcome: 'zapped', time: tracker.time + FIXED_TIMESTEP, path };
+        return {
+          outcome: 'zapped',
+          time: tracker.time + FIXED_TIMESTEP,
+          path,
+          activatedButtons: [...activatedButtons],
+          usedBoosters: [...usedBoosters],
+          usedPortals: [...usedPortals],
+        };
       }
 
-      const outcome = tracker.update(p, ballBody.linvel(), FIXED_TIMESTEP);
-      if (outcome) return { outcome, time: tracker.time, path };
+      const special = evaluateSpecialPads(p, ballBody.linvel(), level.blocks, tracker.time, padCooldowns);
+      if (special.boost) {
+        usedBoosters.add(special.boost.blockId);
+        ballBody.setLinvel(special.boost.linvel, true);
+      } else if (special.portal) {
+        usedPortals.add(special.portal.fromId);
+        ballBody.setTranslation(special.portal.position, true);
+        ballBody.setLinvel(special.portal.linvel, true);
+      }
+
+      const outcome = tracker.update(ballBody.translation(), ballBody.linvel(), FIXED_TIMESTEP);
+      if (outcome) {
+        return {
+          outcome,
+          time: tracker.time,
+          path,
+          activatedButtons: [...activatedButtons],
+          usedBoosters: [...usedBoosters],
+          usedPortals: [...usedPortals],
+        };
+      }
     }
-    return { outcome: 'timeout', time: tracker.time, path };
+    return {
+      outcome: 'timeout',
+      time: tracker.time,
+      path,
+      activatedButtons: [...activatedButtons],
+      usedBoosters: [...usedBoosters],
+      usedPortals: [...usedPortals],
+    };
   } finally {
     world.free();
   }

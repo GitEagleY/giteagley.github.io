@@ -45,15 +45,24 @@ export const PUSHABLE_RESTITUTION = 0.12;
 export const PUSHABLE_LINEAR_DAMPING = 0.45;
 export const PUSHABLE_ANGULAR_DAMPING = 0.8;
 
-/** Proximity radii for floor pressure buttons and electric zappers. */
+/** Proximity radii for floor pressure buttons, zappers, boosters, and portals. */
 export const BUTTON_TRIGGER_RADIUS = 0.72;
 export const BUTTON_TRIGGER_HEIGHT = 1.25;
 export const ZAPPER_HIT_RADIUS = 0.62;
 export const ZAPPER_HIT_HEIGHT = 0.95;
+export const BOOSTER_RADIUS = 0.58;
+export const BOOSTER_HEIGHT = 1.0;
+export const BOOSTER_DEFAULT_SPEED = 9.5;
+export const BOOSTER_DEFAULT_UP = 4.2;
+export const BOOSTER_COOLDOWN = 0.35;
+export const PORTAL_RADIUS = 0.55;
+export const PORTAL_HEIGHT = 1.1;
+export const PORTAL_MIN_EXIT_SPEED = 5.5;
+export const PORTAL_COOLDOWN = 0.45;
 
 export const CURVE_SEGMENTS = 5;
-export const CURVE_DEFAULT_RADIUS = 1.15;
-export const CURVE_THICKNESS = 0.24;
+export const CURVE_DEFAULT_RADIUS = 0.9;
+export const CURVE_THICKNESS = 0.16;
 export const CURVE_HEIGHT = 0.95;
 
 export interface CurveSegment {
@@ -153,6 +162,93 @@ export function checkMechanicTriggers(
   }
 
   return { newlyActivatedButtons, zapped };
+}
+
+export interface BoostEvent {
+  blockId: string;
+  linvel: Vec3;
+}
+
+export interface PortalEvent {
+  fromId: string;
+  toId: string;
+  position: Vec3;
+  linvel: Vec3;
+}
+
+export interface SpecialPadResult {
+  boost: BoostEvent | null;
+  portal: PortalEvent | null;
+}
+
+/**
+ * Evaluates directional booster jump pads and paired teleport portals with per-pad cooldowns.
+ * Shared between live Ball.tsx and headless simulateLevel.ts.
+ */
+export function evaluateSpecialPads(
+  pos: Vec3,
+  vel: Vec3,
+  blocks: readonly BlockDefinition[],
+  time: number,
+  cooldowns: Map<string, number>
+): SpecialPadResult {
+  const horizSpeed = Math.hypot(vel.x, vel.z);
+
+  for (const block of blocks) {
+    if (block.type === 'booster') {
+      const readyAt = cooldowns.get(block.id) ?? 0;
+      if (time < readyAt) continue;
+      const dx = pos.x - block.position[0];
+      const dz = pos.z - block.position[2];
+      const dy = Math.abs(pos.y - block.position[1]);
+      if (Math.hypot(dx, dz) < BOOSTER_RADIUS && dy < BOOSTER_HEIGHT) {
+        const dir = block.boostDirection ?? [0, 0, 1];
+        const mag = Math.hypot(dir[0], dir[2]) || 1;
+        const speed = Math.max(horizSpeed, block.boostSpeed ?? BOOSTER_DEFAULT_SPEED);
+        const up = block.boostUp ?? BOOSTER_DEFAULT_UP;
+        cooldowns.set(block.id, time + BOOSTER_COOLDOWN);
+        return {
+          boost: {
+            blockId: block.id,
+            linvel: { x: (dir[0] / mag) * speed, y: up, z: (dir[2] / mag) * speed },
+          },
+          portal: null,
+        };
+      }
+    } else if (block.type === 'portal' && block.portalId && block.targetPortalId) {
+      const readyAt = cooldowns.get(block.portalId) ?? 0;
+      if (time < readyAt) continue;
+      const dx = pos.x - block.position[0];
+      const dz = pos.z - block.position[2];
+      const dy = Math.abs(pos.y - block.position[1]);
+      if (Math.hypot(dx, dz) < PORTAL_RADIUS && dy < PORTAL_HEIGHT) {
+        const target = blocks.find(
+          (b) => b.type === 'portal' && b.portalId === block.targetPortalId
+        );
+        if (!target) continue;
+        const exitDir = target.exitDirection ?? [0, 0, 1];
+        const mag = Math.hypot(exitDir[0], exitDir[2]) || 1;
+        const exitSpeed = Math.max(horizSpeed, PORTAL_MIN_EXIT_SPEED);
+        cooldowns.set(block.portalId, time + PORTAL_COOLDOWN);
+        if (target.portalId) cooldowns.set(target.portalId, time + PORTAL_COOLDOWN);
+        return {
+          boost: null,
+          portal: {
+            fromId: block.portalId,
+            toId: target.portalId ?? block.targetPortalId,
+            position: { x: target.position[0], y: target.position[1] + 0.35, z: target.position[2] },
+            linvel: {
+              x: (exitDir[0] / mag) * exitSpeed,
+              y: 0,
+              z: (exitDir[2] / mag) * exitSpeed,
+            },
+          },
+        };
+      }
+    }
+  }
+
+  return { boost: null, portal: null };
 }
 
 export function getBlockSize(block: BlockDefinition): Position3D {
