@@ -4,7 +4,10 @@ import { OrbitControls, Stars } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Physics } from '@react-three/rapier';
 import { Level } from './Level';
+import { ErrorScreen } from '../ui/ErrorScreen';
+import { DeadGpuChipArt } from '../ui/ErrorIllustrations';
 import { GRAVITY } from '../../utils/constants';
+import { isWebGLSupported } from '../../utils/errorHelpers';
 import { logger } from '../../utils/logger';
 import type { LevelData, Position3D } from '../../levels/types';
 
@@ -12,6 +15,7 @@ interface SceneProps {
   level: LevelData;
   /** When false, rendering and physics pause to save CPU/GPU while menus are open. */
   active: boolean;
+  onBackToMenu?: () => void;
 }
 
 function getLevelCenter(level: LevelData): Position3D {
@@ -50,15 +54,39 @@ function CameraSetup({
   return null;
 }
 
-export function Scene({ level, active }: SceneProps) {
+export function Scene({ level, active, onBackToMenu }: SceneProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const webglSupported = useMemo(() => isWebGLSupported(), []);
 
   const center = useMemo(() => getLevelCenter(level), [level]);
   const [cx, , cz] = center;
 
   useEffect(() => () => cleanupRef.current?.(), []);
+
+  if (!webglSupported) {
+    const actions = [
+      ...(onBackToMenu
+        ? [{ label: 'Back to Menu', variant: 'primary' as const, onClick: onBackToMenu }]
+        : []),
+      {
+        label: 'Reload Page',
+        variant: onBackToMenu ? ('secondary' as const) : ('primary' as const),
+        onClick: () => window.location.reload(),
+      },
+    ];
+    return (
+      <ErrorScreen
+        code="E-GL-NA"
+        title="WebGL Unavailable"
+        description="Your browser or graphics driver does not support WebGL, which is required for 3D rendering."
+        illustration={<DeadGpuChipArt />}
+        variant="red"
+        actions={actions}
+      />
+    );
+  }
 
   return (
     <div className="relative w-full h-full">
@@ -131,18 +159,20 @@ export function Scene({ level, active }: SceneProps) {
       </Canvas>
 
       {contextLost && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="absolute inset-0 flex items-center justify-center bg-black/85 z-40 p-4"
-        >
-          <div className="pixel-box-gold p-5 max-w-xs w-full text-center space-y-2">
-            <h2 className="font-pixel text-xs text-[#fbbf24]">3D Graphics Paused</h2>
-            <p className="text-xs text-neutral-300">
-              WebGL context was lost. Waiting for the browser to restore it...
-            </p>
-          </div>
-        </div>
+        <ErrorScreen
+          code="E-GL"
+          title="3D Graphics Paused"
+          description="WebGL context was lost. Waiting for the browser to restore it — or reload to recover."
+          illustration={<DeadGpuChipArt />}
+          variant="gold"
+          ariaLive="assertive"
+          actions={[
+            { label: 'Reload Page', variant: 'amber', onClick: () => window.location.reload() },
+            ...(onBackToMenu
+              ? [{ label: 'Back to Menu', variant: 'secondary' as const, onClick: onBackToMenu }]
+              : []),
+          ]}
+        />
       )}
     </div>
   );

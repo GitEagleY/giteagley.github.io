@@ -4,8 +4,11 @@ import { LevelSelect } from './components/ui/LevelSelect';
 import { HUD } from './components/hud/HUD';
 import { WinScreen } from './components/ui/WinScreen';
 import { FailScreen } from './components/ui/FailScreen';
+import { ErrorScreen } from './components/ui/ErrorScreen';
+import { DisconnectedCableArt, DroppedBallArt } from './components/ui/ErrorIllustrations';
 import { useGameStore } from './store/gameStore';
 import { getLevel, getNextLevelId } from './levels';
+import { formatErrorDetails, isChunkLoadError } from './utils/errorHelpers';
 import { logger } from './utils/logger';
 
 const loadScene = () => import('./components/game/Scene');
@@ -24,61 +27,67 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
-  message: string;
+  error: Error | null;
+  componentStack?: string;
 }
 
 class CanvasErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false, message: '' };
+  state: ErrorBoundaryState = { hasError: false, error: null };
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, message: error.message };
+  static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
+    return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     logger.error('3D scene error boundary caught:', error, info.componentStack);
+    this.setState({ componentStack: info.componentStack ?? undefined });
   }
+
+  private clearAndRetry = () => {
+    this.setState({ hasError: false, error: null, componentStack: undefined });
+    this.props.onRetry();
+  };
+
+  private clearAndGoMenu = () => {
+    this.setState({ hasError: false, error: null, componentStack: undefined });
+    this.props.onBackToMenu();
+  };
 
   render() {
     if (this.state.hasError) {
+      const technicalDetails = formatErrorDetails(this.state.error, this.state.componentStack);
+
+      if (isChunkLoadError(this.state.error)) {
+        return (
+          <ErrorScreen
+            code="E-NET"
+            title="Signal Lost"
+            description="Could not load the 3D game engine. Check your connection and try again."
+            illustration={<DisconnectedCableArt />}
+            variant="gold"
+            technicalDetails={technicalDetails}
+            actions={[
+              { label: 'Retry', variant: 'primary', onClick: this.clearAndRetry },
+              { label: 'Reload Page', variant: 'amber', onClick: () => window.location.reload() },
+              { label: 'Back to Menu', variant: 'secondary', onClick: this.clearAndGoMenu },
+            ]}
+          />
+        );
+      }
+
       return (
-        <div
-          role="alert"
-          className="absolute inset-0 flex items-center justify-center bg-[#0b0718] p-4 z-50"
-        >
-          <div className="pixel-box-red p-6 max-w-sm w-full text-center space-y-4">
-            <h2 className="font-pixel text-xs text-[#ef4444]">3D Renderer Error</h2>
-            <p className="text-xs text-neutral-300 leading-relaxed">
-              The 3D view encountered an unexpected error and needs to re-initialize.
-            </p>
-            {this.state.message && (
-              <p className="text-[11px] font-mono text-red-300 bg-[#0b0718] border-2 border-[#7f1d1d] px-2.5 py-1.5 break-words">
-                {this.state.message}
-              </p>
-            )}
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  this.setState({ hasError: false, message: '' });
-                  this.props.onRetry();
-                }}
-                className="pixel-btn-green w-full min-h-[44px] px-4 py-2.5 font-pixel text-[10px]"
-              >
-                Retry 3D View
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  this.setState({ hasError: false, message: '' });
-                  this.props.onBackToMenu();
-                }}
-                className="pixel-btn w-full min-h-[44px] px-4 py-2.5 font-pixel text-[10px]"
-              >
-                Back to Menu
-              </button>
-            </div>
-          </div>
-        </div>
+        <ErrorScreen
+          code="E-3D"
+          title="3D Renderer Error"
+          description="The 3D viewport encountered an unexpected problem and needs to re-initialize."
+          illustration={<DroppedBallArt />}
+          variant="red"
+          technicalDetails={technicalDetails}
+          actions={[
+            { label: 'Retry 3D View', variant: 'primary', onClick: this.clearAndRetry },
+            { label: 'Back to Menu', variant: 'secondary', onClick: this.clearAndGoMenu },
+          ]}
+        />
       );
     }
     return this.props.children;
@@ -167,7 +176,7 @@ function App() {
                 </div>
               }
             >
-              <Scene key={canvasKey} level={currentLevel} active={isGameActive} />
+              <Scene key={canvasKey} level={currentLevel} active={isGameActive} onBackToMenu={goToMenu} />
             </Suspense>
           </CanvasErrorBoundary>
 

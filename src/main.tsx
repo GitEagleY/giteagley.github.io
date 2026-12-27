@@ -2,6 +2,9 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
+import { ErrorScreen } from './components/ui/ErrorScreen';
+import { CrackedVoxelArt } from './components/ui/ErrorIllustrations';
+import { formatErrorDetails } from './utils/errorHelpers';
 import { logger } from './utils/logger';
 
 // Silence Three.js r186 internal THREE.Clock deprecation warning triggered by @react-three/fiber.
@@ -18,38 +21,43 @@ if (!win[PATCH_FLAG]) {
   };
 }
 
-class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-  state = { hasError: false };
+interface AppErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+  componentStack?: string;
+}
 
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true };
+class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorBoundaryState> {
+  state: AppErrorBoundaryState = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error): Partial<AppErrorBoundaryState> {
+    return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     logger.error('Fatal application error:', error, info.componentStack);
+    this.setState({ componentStack: info.componentStack ?? undefined });
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          role="alert"
-          className="w-screen h-dvh flex items-center justify-center bg-[#0b0718] text-white p-4"
-        >
-          <div className="pixel-box-red max-w-sm w-full text-center space-y-4 p-6">
-            <h1 className="font-pixel text-xs text-[#ef4444]">Something went wrong</h1>
-            <p className="text-xs text-neutral-300">
-              Please reload the page to restart Voxel Rolling.
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="pixel-btn-green w-full min-h-[44px] font-pixel text-[10px]"
-            >
-              Reload
-            </button>
-          </div>
-        </div>
+        <ErrorScreen
+          code="E-APP"
+          title="System Crash"
+          description="Voxel Rolling hit an unexpected error and needs to restart."
+          illustration={<CrackedVoxelArt />}
+          variant="red"
+          fullscreen
+          technicalDetails={formatErrorDetails(this.state.error, this.state.componentStack)}
+          actions={[
+            {
+              label: 'Reload Game',
+              variant: 'primary',
+              onClick: () => window.location.reload(),
+            },
+          ]}
+        />
       );
     }
     return this.props.children;
