@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { useArcadeControls } from './useArcadeControls';
 import { useGameStore } from '../store/gameStore';
+import { useProgressStore } from '../store/progressStore';
 import { SPEED_PRESETS } from '../utils/constants';
 
 function ControlsFixture({ onReset, onMenu }: { onReset: () => void; onMenu: () => void }) {
@@ -44,6 +45,19 @@ describe('useArcadeControls', () => {
     fireEvent.keyDown(window, { key: 'r' });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onReset).not.toHaveBeenCalled();
+    expect(onMenu).not.toHaveBeenCalled();
+  });
+
+  it('closes open tutorial on Escape without exiting to level select', () => {
+    useProgressStore.getState().resetProgress();
+    useGameStore.getState().openTutorial();
+    const onReset = vi.fn();
+    const onMenu = vi.fn();
+    render(<ControlsFixture onReset={onReset} onMenu={onMenu} />);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useGameStore.getState().tutorialOpen).toBe(false);
+    expect(useProgressStore.getState().tutorialSeen).toBe(true);
     expect(onMenu).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,7 @@ import { RollButton } from './RollButton';
 import { StarDisplay } from './StarDisplay';
 import { useStarRating } from '../../hooks/useStarRating';
 import { useArcadeControls } from '../../hooks/useArcadeControls';
-import { MenuIcon, RetryIcon, SoundOnIcon, SoundMuteIcon } from '../ui/Icons';
+import { MenuIcon, RetryIcon, SoundOnIcon, SoundMuteIcon, HelpIcon } from '../ui/Icons';
 import { getBallAppearance, isChaosSpeed } from '../../physics/physicsConfig';
 import type { LevelData } from '../../levels/types';
 import { SPEED_PRESETS } from '../../utils/constants';
@@ -23,6 +23,9 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
   const ballSpeed = useGameStore((s) => s.ballSpeed);
   const setBallSpeed = useGameStore((s) => s.setBallSpeed);
   const currentLevelId = useGameStore((s) => s.currentLevelId);
+  const tutorialOpen = useGameStore((s) => s.tutorialOpen);
+  const openTutorial = useGameStore((s) => s.openTutorial);
+  const closeTutorial = useGameStore((s) => s.closeTutorial);
   const muted = useAudioStore((s) => s.muted);
   const toggleMute = useAudioStore((s) => s.toggleMute);
   const isRolling = phase === 'ROLLING';
@@ -117,8 +120,19 @@ export function HUD({ level, onReset, onMenu }: HUDProps) {
           )}
         </div>
 
-        {/* Audio Mute Toggle */}
+        {/* Help & Audio Controls */}
         <div className="flex items-center gap-1.5 order-2 sm:order-3">
+          {phase === 'PLAYING' && (
+            <button
+              type="button"
+              onClick={() => (tutorialOpen ? closeTutorial() : openTutorial())}
+              aria-pressed={tutorialOpen}
+              aria-label="How to play"
+              className="pixel-btn min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center font-pixel text-[10px] text-[#38bdf8]"
+            >
+              <HelpIcon className="w-4 h-4 shrink-0" />
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleMute}

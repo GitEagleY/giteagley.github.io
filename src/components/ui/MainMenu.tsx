@@ -2,40 +2,45 @@ import { useEffect, useState } from 'react';
 import { useProgressStore } from '../../store/progressStore';
 import { useAudioStore } from '../../store/audioStore';
 import { LEVEL_COUNT } from '../../levels';
-import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon } from './Icons';
+import { PlayIcon, MenuIcon, StarIcon, SoundOnIcon, SoundMuteIcon, TrophyIcon, HelpIcon } from './Icons';
 
 interface MainMenuProps {
   onPlay: () => void;
   onLevelSelect: () => void;
+  onHowToPlay: () => void;
   onPrefetchGame?: () => void;
 }
 
-export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProps) {
+export function MainMenu({ onPlay, onLevelSelect, onHowToPlay, onPrefetchGame }: MainMenuProps) {
   const levelStars = useProgressStore((s) => s.levelStars);
   const unlockedLevels = useProgressStore((s) => s.unlockedLevels);
   const muted = useAudioStore((s) => s.muted);
   const toggleMute = useAudioStore((s) => s.toggleMute);
   const totalStars = Object.values(levelStars).reduce((a, b) => a + b, 0 as number);
   const maxStars = LEVEL_COUNT * 3;
-  const [selected, setSelected] = useState<0 | 1>(0);
+  const [selected, setSelected] = useState<0 | 1 | 2>(0);
 
   // Classic arcade cabinet menu navigation: ArrowUp / ArrowDown + Enter
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (event.key === 'ArrowUp') {
         event.preventDefault();
-        setSelected((s) => (s === 0 ? 1 : 0));
+        setSelected((s) => ((s + 2) % 3) as 0 | 1 | 2);
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setSelected((s) => ((s + 1) % 3) as 0 | 1 | 2);
       } else if (event.key === 'Enter') {
         const active = document.activeElement;
         if (active && active.tagName === 'BUTTON') return;
         event.preventDefault();
         if (selected === 0) onPlay();
-        else onLevelSelect();
+        else if (selected === 1) onLevelSelect();
+        else onHowToPlay();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selected, onPlay, onLevelSelect]);
+  }, [selected, onPlay, onLevelSelect, onHowToPlay]);
 
   return (
     <div
@@ -177,6 +182,28 @@ export function MainMenu({ onPlay, onLevelSelect, onPrefetchGame }: MainMenuProp
               </span>
               <MenuIcon className="w-4 h-4 text-[#fbbf24] shrink-0" />
               <span>SELECT LEVEL</span>
+            </button>
+            <button
+              type="button"
+              onClick={onHowToPlay}
+              onPointerEnter={() => {
+                setSelected(2);
+                onPrefetchGame?.();
+              }}
+              onFocus={() => {
+                setSelected(2);
+                onPrefetchGame?.();
+              }}
+              className="pixel-btn w-full min-h-[48px] px-5 py-2.5 font-pixel text-xs tracking-wide flex items-center justify-center gap-3"
+            >
+              <span
+                aria-hidden="true"
+                className={selected === 2 ? 'pixel-blink text-[#38bdf8]' : 'opacity-0'}
+              >
+                &gt;
+              </span>
+              <HelpIcon className="w-4 h-4 text-[#38bdf8] shrink-0" />
+              <span>HOW TO PLAY</span>
             </button>
           </nav>
         </div>

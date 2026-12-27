@@ -2,11 +2,13 @@ import { Component, lazy, useEffect, useState, startTransition, Suspense, useCal
 import { MainMenu } from './components/ui/MainMenu';
 import { LevelSelect } from './components/ui/LevelSelect';
 import { HUD } from './components/hud/HUD';
+import { TutorialOverlay } from './components/hud/TutorialOverlay';
 import { WinScreen } from './components/ui/WinScreen';
 import { FailScreen } from './components/ui/FailScreen';
 import { ErrorScreen } from './components/ui/ErrorScreen';
 import { DisconnectedCableArt, DroppedBallArt } from './components/ui/ErrorIllustrations';
 import { useGameStore } from './store/gameStore';
+import { useProgressStore } from './store/progressStore';
 import { getLevel, getNextLevelId } from './levels';
 import { formatErrorDetails, isChunkLoadError } from './utils/errorHelpers';
 import { logger } from './utils/logger';
@@ -106,6 +108,7 @@ function App() {
   const setCurrentLevel = useGameStore((s) => s.setCurrentLevel);
   const resetLevel = useGameStore((s) => s.resetLevel);
   const leaveGame = useGameStore((s) => s.leaveGame);
+  const openTutorial = useGameStore((s) => s.openTutorial);
 
   const currentLevel = getLevel(currentLevelId);
   const isGameActive = screen === 'GAME';
@@ -132,15 +135,20 @@ function App() {
   }, [leaveGame]);
 
   const startLevel = useCallback(
-    (id: number) => {
+    (id: number, forceTutorial = false) => {
       startTransition(() => {
         setCanvasActivated(true);
         setCurrentLevel(id);
+        if (forceTutorial || (id === 1 && !useProgressStore.getState().tutorialSeen)) {
+          openTutorial();
+        }
         setScreen('GAME');
       });
     },
-    [setCurrentLevel]
+    [setCurrentLevel, openTutorial]
   );
+
+  const startTutorial = useCallback(() => startLevel(1, true), [startLevel]);
 
   const handleReset = useCallback(() => resetLevel(), [resetLevel]);
   const handleCanvasRetry = useCallback(() => {
@@ -181,6 +189,7 @@ function App() {
           </CanvasErrorBoundary>
 
           {isGameActive && <HUD level={currentLevel} onReset={handleReset} onMenu={goToLevelSelect} />}
+          {isGameActive && <TutorialOverlay />}
 
           {isGameActive && phase === 'WIN' && (
             <WinScreen
@@ -206,6 +215,7 @@ function App() {
           <MainMenu
             onPlay={() => startLevel(1)}
             onLevelSelect={goToLevelSelect}
+            onHowToPlay={startTutorial}
             onPrefetchGame={preloadScene}
           />
         </div>

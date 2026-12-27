@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { useProgressStore } from '../store/progressStore';
 import { SPEED_PRESETS } from '../utils/constants';
 import { audioManager } from '../audio/audioManager';
 
@@ -40,6 +41,11 @@ export function useArcadeControls({ onReset, onMenu }: UseArcadeControlsOptions)
 
       if (event.key === 'Escape') {
         event.preventDefault();
+        if (useGameStore.getState().tutorialOpen) {
+          useProgressStore.getState().markTutorialSeen();
+          useGameStore.getState().closeTutorial();
+          return;
+        }
         onMenu();
         return;
       }
