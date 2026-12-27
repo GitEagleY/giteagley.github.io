@@ -12,6 +12,7 @@ interface GameState {
   elapsedTime: number;
   ballSpeed: number;
   failReason: FailReason | null;
+  tutorialOpen: boolean;
   setCurrentLevel: (id: number) => void;
   startRoll: () => void;
   finishRun: (outcome: 'WIN' | FailReason, finalTime: number) => boolean;
@@ -20,6 +21,8 @@ interface GameState {
   leaveGame: (target: 'MENU' | 'LEVEL_SELECT') => void;
   setElapsedTime: (t: number) => void;
   setBallSpeed: (speed: number) => void;
+  openTutorial: () => void;
+  closeTutorial: () => void;
 }
 
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -29,6 +32,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   elapsedTime: 0,
   ballSpeed: BALL_LAUNCH_SPEED,
   failReason: null,
+  tutorialOpen: false,
 
   setCurrentLevel: (id) => {
     logger.debug('phase -> PLAYING (level', id, ')');
@@ -91,9 +95,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
       removedBlockIds: new Set(),
       elapsedTime: 0,
       failReason: null,
+      tutorialOpen: false,
     });
   },
 
   setElapsedTime: (t) => set({ elapsedTime: t }),
   setBallSpeed: (speed) => set({ ballSpeed: speed }),
+  openTutorial: () => set({ tutorialOpen: true }),
+  closeTutorial: () => set({ tutorialOpen: false }),
 }));

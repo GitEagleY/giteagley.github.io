@@ -71,5 +71,17 @@ describe('progressStore persistence sanitization', () => {
     });
     expect(result.unlockedLevels).toEqual([1]);
     expect(result.levelStars).toEqual({ 2: 2 });
+    expect(result.tutorialSeen).toBe(false);
+  });
+
+  it('preserves tutorialSeen flag and resets it on resetProgress', () => {
+    expect(sanitizeProgress({ tutorialSeen: true }).tutorialSeen).toBe(true);
+    expect(sanitizeProgress({ tutorialSeen: 'yes' }).tutorialSeen).toBe(false);
+
+    useProgressStore.getState().markTutorialSeen();
+    expect(useProgressStore.getState().tutorialSeen).toBe(true);
+
+    useProgressStore.getState().resetProgress();
+    expect(useProgressStore.getState().tutorialSeen).toBe(false);
   });
 });
