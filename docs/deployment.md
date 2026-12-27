@@ -1,74 +1,79 @@
 # Deploying to GitHub Pages
 
-This document outlines the step-by-step process for deploying this Vite + React application to GitHub Pages, explains what placeholders need to be updated, what settings to configure, and how the underlying continuous deployment (CD) workflow operates.
+This guide explains how **Voxel Rolling** is built, verified, and deployed to GitHub Pages using GitHub Actions (`.github/workflows/deploy.yml`).
 
-## Step-by-Step Deployment Guide
+---
 
-Follow these steps to configure and publish your application.
+## Step-by-Step Setup (New Fork / Repository)
 
-### 1. Update `vite.config.ts` (Placeholders)
+### 1. Configure `base` in `vite.config.ts`
 
-By default, Vite expects your application to be served from the root domain (`/`). If you are deploying this application to a GitHub project page (which looks like `https://<YOUR_USERNAME>.github.io/<YOUR_REPO_NAME>/`), you must update the `base` path in your configuration.
-
-Open `vite.config.ts` and modify the `base` property:
+- **User / Organization site** (`https://<USERNAME>.github.io/`): leave `base: '/'` as is (current configuration).
+- **Project site** (`https://<USERNAME>.github.io/<REPO>/`): set `base: '/<REPO>/'` in `vite.config.ts`.
 
 ```typescript
 // vite.config.ts
 export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  base: '/', // or '/voxel-rolling/' for a project page
   // ...
-  // Change this from '/' to '/<YOUR_REPO_NAME>/'
-  // Example: if your repository is named "voxel-rolling", use '/voxel-rolling/'
-  base: '/<YOUR_REPO_NAME>/', 
-  // ...
-})
+});
 ```
 
-*Note: If you are deploying to a user site (where the repository name is `<YOUR_USERNAME>.github.io`), you can leave `base: '/'` as is.*
+### 2. Configure GitHub Pages & Permissions
 
-### 2. Configure GitHub Repository Permissions
+1. Open your repository **Settings** → **Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. The workflow already declares minimal `permissions`:
+   ```yaml
+   permissions:
+     contents: read
+     pages: write
+     id-token: write
+   ```
 
-To allow GitHub Actions to automatically deploy your built code, you need to grant the action write access.
+### 3. Trigger a Deployment
 
-1. Go to your repository on GitHub.
-2. Click on **Settings** (the gear icon at the top).
-3. In the left sidebar, navigate to **Actions** -> **General**.
-4. Scroll down to the **Workflow permissions** section.
-5. Select **Read and write permissions**.
-6. Click **Save**.
-
-### 3. Push Your Code
-
-Once the `vite.config.ts` is updated and permissions are set, commit and push your changes to the `main` branch.
+Push to `main` (or trigger **Run workflow** manually from the **Actions** tab):
 
 ```bash
-git add vite.config.ts
-git commit -m "chore: configure base path for github pages"
 git push origin main
 ```
 
-Pushing to the `main` branch will automatically trigger the GitHub Actions workflow.
-
-### 4. Enable GitHub Pages
-
-1. Go to your repository **Settings**.
-2. In the left sidebar, click on **Pages**.
-3. Under **Build and deployment**, set the **Source** dropdown to **GitHub Actions**.
-
-Once the workflow finishes on `main`, GitHub Pages serves the deployed site automatically.
-
 ---
 
-## How Deployment Works
+## How the CI/CD Workflow Works
 
-This repository uses [GitHub Actions](https://docs.github.com/en/actions) to automate continuous integration and deployment. The logic is defined in `.github/workflows/deploy.yml`.
+Defined in [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml):
 
-Here is a breakdown of what happens automatically when you push to the `main` branch:
+```mermaid
+flowchart LR
+    Trigger["Push / PR to main<br/>or workflow_dispatch"] --> CI["Job: quality-and-tests<br/>Node.js 22 LTS + npm ci"]
+    CI --> Cache["Cache tsbuildinfo<br/>(node_modules/.tmp)"]
+    Cache --> Lint["npm run lint (oxlint)"]
+    Lint --> Types["npm run typecheck &<br/>npm run typecheck:tests"]
+    Types --> Tests["npm test -- --run<br/>(Unit + Headless Rapier)"]
+    Tests --> Build["npm run build:only"]
+    Build --> Upload["Upload dist/ artifact<br/>(main push / dispatch only)"]
+    Upload --> Deploy["Job: deploy<br/>actions/deploy-pages@v4"]
+```
 
-1. **Trigger:** The workflow runs on pushes and pull requests to `main`, plus manual `workflow_dispatch`.
-2. **Quality & Tests Job:**
-   - Spins up an Ubuntu runner, checks out the code, and sets up **Node.js 22 LTS**.
-   - Installs dependencies using `npm ci`.
-   - Runs `oxlint`, `tsc -b --noEmit`, and the Vitest automated test suite (including headless Rapier physics solvability tests).
-   - Builds the production bundle (`npm run build`) and, on `main`, uploads `dist/` using `actions/upload-pages-artifact@v3`.
-3. **Deploy Job (Push / manual dispatch on `main` only):**
-   - Deploys the uploaded artifact directly to the `github-pages` environment using `actions/deploy-pages@v4`.
+### Triggers & Concurrency
+- **Triggers**: `push` to `main`, `pull_request` to `main`, and manual `workflow_dispatch`.
+- **Concurrency**: Single `pages` group with `cancel-in-progress: false` so an active deployment finishes cleanly.
+
+### Job 1: `quality-and-tests`
+Runs on `ubuntu-latest` with **Node.js 22 LTS**:
+1. Checks out the repository (`actions/checkout@v4`).
+2. Installs dependencies with `npm ci` (with npm cache).
+3. Restores/saves TypeScript incremental cache (`node_modules/.tmp`) keyed by `tsconfig*.json` and `package-lock.json`.
+4. Runs `npm run lint` (`oxlint`).
+5. Runs `npm run typecheck` (`tsc -b`) and `npm run typecheck:tests` (`tsc -p tsconfig.test.json --noEmit`).
+6. Runs `npm test -- --run` (Vitest, including headless Rapier solvability tests).
+7. On `main` push / manual dispatch: configures Pages (`actions/configure-pages@v5`).
+8. Runs `npm run build:only` (`vite build`, skipping duplicate `tsc`).
+9. On `main` push / manual dispatch: uploads `dist/` via `actions/upload-pages-artifact@v3`.
+
+### Job 2: `deploy`
+Runs only after `quality-and-tests` succeeds on a `push` or `workflow_dispatch` on `main`:
+- Deploys the uploaded artifact to the `github-pages` environment using `actions/deploy-pages@v4`.

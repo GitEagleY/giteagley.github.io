@@ -1,31 +1,26 @@
 # Voxel Rolling — Documentation Index
 
-Welcome to the technical documentation for **Voxel Rolling**, a 3D isometric physics voxel puzzle game built with React 19, React Three Fiber, Rapier WASM, Zustand, and Tailwind CSS.
+Welcome to the technical documentation for **Voxel Rolling**, a retro arcade 3D isometric physics voxel puzzle game built with React 19, Three.js, React Three Fiber, Rapier WASM, Zustand, and Tailwind CSS 4.
 
 ---
 
-## Documentation Sections
+## Technical Guides
 
-1. [Architecture & System Design](architecture.md)
-   - Architectural layers & component hierarchy
-   - Rendering pipeline and Three.js scene graph
-   - Rapier WASM physics simulation and continuous collision detection
-   - State management with Zustand
-   - Performance and bundle optimizations
+| Guide | Description |
+| --- | --- |
+| [Architecture & System Design](architecture.md) | Architectural layers, Mermaid diagrams, lazy-loaded 3D rendering pipeline, Rapier WASM physics, Zustand stores, accessibility, PWA, and bundle optimizations |
+| [Game Mechanics & Level Design](game-mechanics.md) | Core gameplay loop, controls & keyboard shortcuts, speed presets & Chaos mode, block classification, 90° deflection math, star rating rules, and Levels 1–5 overview |
+| [Clean Code Principles](code-principles.md) | How DRY, KISS, and SOLID principles are applied across components, hooks, stores, physics, and the retro arcade CRT design system |
+| [Creating & Contributing Levels](contributing.md) | `LevelData` contract, bumper geometry & solvability rules, registering levels, and running static + headless Rapier tests |
+| [Deployment Guide](deployment.md) | GitHub Pages configuration, repository permissions, and the full GitHub Actions CI/CD workflow |
 
-2. [Game Mechanics & Level Design](game-mechanics.md)
-   - Core gameplay loop and game phase transitions
-   - Block classification, materials, and physics behaviors
-   - 90-degree corner deflection mathematics
-   - Deterministic star rating criteria
-   - Level overview for Levels 1 through 5
+---
 
-3. [Clean Code Principles](code-principles.md)
-   - DRY (Don't Repeat Yourself): Shared schemas, pure calculations, reusable vector components
-   - KISS (Keep It Simple, Stupid): Declarative phase machine, procedural audio synthesis
-   - SOLID Principles: SRP, OCP, LSP, ISP, and DIP applied to game architecture
+## Repository Guides
 
-4. [Creating & Contributing Levels](contributing.md)
-   - `LevelData` interface specification
-   - Level solvability and physics verification guidelines
-   - Registering new levels and running the automated test suite
+- [Project README](../README.md) — Overview, features, controls, quick start, and scripts
+- [Contributing Guide](../CONTRIBUTING.md) — PR workflow, Conventional Commits, and quality standards
+- [Changelog](../CHANGELOG.md) — Notable changes derived from repository history
+- [Security Policy](../SECURITY.md) — Vulnerability reporting instructions
+- [Code of Conduct](../CODE_OF_CONDUCT.md) — Community standards
+- [MIT License](../LICENSE) — Licensing terms

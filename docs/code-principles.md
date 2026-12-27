@@ -1,64 +1,65 @@
 # Clean Code Principles (DRY, KISS, SOLID) — Voxel Rolling
 
-This guide documents how clean software engineering principles are applied throughout the Voxel Rolling codebase.
+This guide documents how clean software engineering principles are applied throughout the **Voxel Rolling** codebase.
 
 ---
 
 ## 1. DRY (Don't Repeat Yourself)
 
-### Level Data Abstraction
-- All levels share a strictly typed schema (`LevelData` in `src/levels/types.ts`).
-- Common geometry patterns (straight wall sections, floor corridors) use procedural generation pipelines rather than repetitive manual coordinates.
-- Physics colliders and visual rendering are bound directly to `BlockDefinition`.
+### Single Source of Truth for Physics
+- Every physics constant, collider size, material property, launch velocity, Chaos ricochet rule, and `RunTracker` lives in `src/physics/physicsConfig.ts`.
+- Both the live 3D game (`Ball.tsx`, `VoxelBlock.tsx`) and the headless Rapier simulator (`src/physics/simulateLevel.ts`) consume the exact same module so verified levels behave identically in-game.
 
-### Reusable UI Components & Vector Icons
-- All iconography is consolidated into pure, deterministic SVG components with uniform sizing and `currentColor` fills.
-- `StarDisplay` (`src/components/hud/StarDisplay.tsx`) is reused across `LevelSelect`, `HUD`, and `WinScreen` with configurable size variants (`sm`, `lg`).
+### Level Registry & Schema
+- All levels conform to `LevelData` (`src/levels/types.ts`) and are registered in `src/levels/index.ts`.
+- `App.tsx`, `LevelSelect.tsx`, `progressStore.ts` (`LEVEL_COUNT`), `levels.test.ts`, and `levels.physics.test.ts` all read from the same registry without hardcoding level counts.
 
-### Star Calculation Logic
-- The star calculation logic resides in a single pure function (`calculateStars` in `src/hooks/useStarRating.ts`).
-- Both the gameplay hook (`useStarRating`) and the victory screen (`WinScreen`), as well as the unit test suite (`useStarRating.test.ts`), consume this exact same calculation function.
+### Reusable UI Components & Pure Logic
+- Crisp 8-bit pixel SVG icons live in `src/components/ui/Icons.tsx` with uniform sizing and `currentColor` fills.
+- `StarDisplay` (`src/components/hud/StarDisplay.tsx`) is reused across `LevelSelect`, `HUD`, and `WinScreen`.
+- `calculateStars` (`src/hooks/useStarRating.ts`) is the single pure function shared by the HUD hook, victory modal, and unit tests.
+- `useFocusTrap` and `useArcadeControls` encapsulate modal focus trapping and global arcade keyboard shortcuts as reusable hooks.
 
 ---
 
 ## 2. KISS (Keep It Simple, Stupid)
 
-### Declarative Game Phase State Machine
-- Game flow is expressed as a simple union type:
+### Declarative Phase State Machine
+- Game flow uses a plain TypeScript union type:
   ```typescript
-  type GamePhase = 'MENU' | 'LEVEL_SELECT' | 'PLAYING' | 'ROLLING' | 'WIN' | 'FAIL';
+  export type GamePhase = 'MENU' | 'LEVEL_SELECT' | 'PLAYING' | 'ROLLING' | 'WIN' | 'FAIL';
   ```
-- No complex asynchronous saga middleware or event buses; state transitions are synchronous, atomic Zustand actions.
+- Synchronous, guarded Zustand actions handle transitions without event buses or saga middleware.
 
 ### Procedural Web Audio Synthesis
-- Rather than loading multiple external audio files that require decoding, buffering, network requests, and CORS handling, `AudioManager` uses the native Web Audio API to synthesize clean frequencies and arpeggios on demand:
-  - Block pop: 660 Hz -> 220 Hz pitch decay
-  - Victory: C-E-G-C ascending arpeggio
-  - Fall: 400 Hz -> 60 Hz descending glide
-  - Zero external asset dependencies, zero loading latency.
+- `AudioManager` (`src/audio/audioManager.ts`) synthesizes all effects using the native Web Audio API:
+  - Block pop: descending pitch sweep
+  - Victory: ascending arpeggio
+  - Fall: descending glide
+- Zero external audio files, zero decoding latency, zero CORS issues.
 
-### Native CSS Layout with Tailwind
-- Overlays use standard flex and grid layouts with backdrop filters (`backdrop-blur-md`).
-- Mobile touch zones adhere directly to 48px+ touch targets without complex custom gesture libraries.
+### Flat Retro-Arcade CSS System
+- `src/index.css` defines CSS custom properties (`--arc-*`) and utility classes (`.pixel-box*`, `.pixel-btn*`, `.font-pixel`) using stepped `box-shadow` borders and Tailwind CSS 4 layout utilities — no heavy animation libraries or complex blur effects.
 
 ---
 
 ## 3. SOLID Principles
 
 ### Single Responsibility Principle (SRP)
-- **`Ball.tsx`**: Responsible strictly for ball physics, rolling velocity, and goal/drop sensor detection. Does not render UI or calculate star scores.
-- **`VoxelBlock.tsx`**: Responsible for rendering an individual voxel cube, applying material shaders, and handling block removal taps.
-- **`Scene.tsx`**: Responsible for WebGL Canvas initialization, camera rig setup, and lights.
-- **Stores**: `gameStore` (gameplay flow), `progressStore` (long-term save state), and `audioStore` (sound preferences) are isolated into distinct stores.
+- **`Ball.tsx`**: Ball physics, launch velocity, Chaos ricochet, and `RunTracker` win/fail updates.
+- **`VoxelBlock.tsx`**: Rendering a single voxel cube or bumper, shader material setup, and removal interaction.
+- **`Scene.tsx`**: WebGL `Canvas`, lighting, camera rig, `OrbitControls`, and WebGL context loss/restore recovery.
+- **Stores**: `gameStore` (ephemeral gameplay flow), `progressStore` (persisted unlocks/stars with `sanitizeProgress`), and `audioStore` (persisted audio settings).
+- **Hooks**: `useArcadeControls` (keyboard input), `useFocusTrap` (modal accessibility), `useStarRating` (star calculation).
 
 ### Open/Closed Principle (OCP)
-- **Extensible Level Architecture**: Adding a new level requires only creating `src/levels/level6.ts` satisfying `LevelData`. The rendering engine (`Level.tsx`), physics simulator, and level selector consume levels polymorphically without requiring code modifications to the rendering core.
+- Adding a new level only requires creating `src/levels/level<N>.ts` and registering it in `src/levels/index.ts`. The renderer, level selector, progress sanitizer, and static/physics test suites automatically support it without modifying core engine code.
 
 ### Liskov Substitution Principle (LSP)
-- All block definitions (`BlockDefinition`) implement uniform positioning, optional rotation, and typed tags (`floor`, `static`, `removable`). Any block type can be placed into the level block list and processed consistently by the physics and rendering layers.
+- Every `BlockDefinition` shares position, optional rotation, and typed classification (`floor`, `static`, `removable`, optional `shape: 'cube' | 'bumper'`), allowing physics and rendering layers to process any block uniformly.
 
 ### Interface Segregation Principle (ISP)
-- Component interfaces (`LevelSelectProps`, `WinScreenProps`, `HUDProps`, `BallProps`) expose only the exact callback handlers and data props required by the component, preventing tight coupling to global store structures.
+- Component props (`LevelSelectProps`, `WinScreenProps`, `FailScreenProps`, `HUDProps`, `SceneProps`) pass only the specific data and callbacks each view needs, avoiding unnecessary coupling to global stores.
 
 ### Dependency Inversion Principle (DIP)
-- High-level game screens do not depend directly on low-level WebGL or Three.js primitives. UI views interact with high-level game actions (`removeBlock`, `resetLevel`, `startLevel`) provided by the Zustand store abstraction.
+- UI screens depend on high-level store actions (`startRoll`, `removeBlock`, `resetLevel`, `leaveGame`) and pure helpers (`getLevel`, `getNextLevelId`, `calculateStars`) rather than low-level Three.js or Rapier primitives.

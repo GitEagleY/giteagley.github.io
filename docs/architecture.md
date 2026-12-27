@@ -1,89 +1,116 @@
 # Architecture & System Design — Voxel Rolling
 
-This document describes the software architecture, rendering pipeline, physics integration, and state management of **Voxel Rolling**.
+This document describes the software architecture, rendering pipeline, physics integration, state management, accessibility, PWA setup, and bundle optimizations of **Voxel Rolling**.
 
 ---
 
 ## 1. High-Level Architectural Overview
 
-Voxel Rolling is built as a client-side reactive 3D puzzle game combining **React 19**, **React Three Fiber (R3F)**, **Rapier Physics (WASM)**, and **Zustand**.
+Voxel Rolling is a client-side reactive 3D puzzle game combining **React 19**, **React Three Fiber (R3F)**, **Rapier Physics (WASM)**, and **Zustand 5**, wrapped in a flat retro-arcade CRT interface.
 
-```
-+-------------------------------------------------------------------------+
-|                              React 19 Root                              |
-|                                (App.tsx)                                |
-+--------------------+-------------------------------+--------------------+
-                     |                               |
-                     v                               v
-        +-------------------------+     +-------------------------+
-        |   UI Overlay Layer      |     |    3D Game Viewport     |
-        | (MainMenu, LevelSelect, |     |       (Scene.tsx)       |
-        |  WinScreen, FailScreen, |     +------------+------------+
-        |         HUD)            |                  |
-        +------------+------------+                  v
-                     |                  +-------------------------+
-                     |                  |   Rapier Physics World  |
-                     |                  |   (<Physics gravity>)   |
-                     |                  +------------+------------+
-                     |                               |
-                     v                               v
-          +---------------------+       +-------------------------+
-          |    Zustand Stores   | <==== |  RigidBodies & Sensors  |
-          |  - gameStore        |       |  - Ball (dynamic)       |
-          |  - progressStore    |       |  - VoxelBlocks (fixed)  |
-          |  - audioStore       |       |  - FinishLine (goal)    |
-          +---------------------+       +-------------------------+
+```mermaid
+flowchart TB
+    Root["React 19 Root (main.tsx)<br/>AppErrorBoundary + Service Worker"] --> App["App.tsx<br/>Screen Router + Lazy Scene"]
+
+    App --> UI["UI & Overlay Layer<br/>MainMenu · LevelSelect · HUD · WinScreen · FailScreen"]
+    App --> Boundary["CanvasErrorBoundary"]
+    Boundary --> Scene["Lazy 3D Viewport (Scene.tsx)<br/>R3F Canvas + OrbitControls + Lighting"]
+
+    Scene --> Physics["Rapier Physics World<br/>(Physics key={level.id} paused={!active})"]
+    Physics --> Ball["Ball (dynamic + CCD)"]
+    Physics --> Blocks["VoxelBlock (fixed cube / angled bumper)"]
+    Physics --> Finish["FinishLine (goal marker)"]
+
+    UI <--> Stores["Zustand Stores<br/>gameStore · progressStore · audioStore"]
+    Ball <--> Stores
+    Blocks <--> Stores
+
+    PhysicsConfig["physicsConfig.ts<br/>(Single Source of Truth)"] --> Ball
+    PhysicsConfig --> Blocks
+    PhysicsConfig --> Simulator["simulateLevel.ts<br/>(Headless Rapier CI Tests)"]
 ```
 
 ---
 
 ## 2. Rendering Pipeline & Three.js Scene Graph
 
-### React Three Fiber Integration
-- **`Canvas`**: Configured with `antialias: true`, `powerPreference: 'default'`, and capped device pixel ratio (`dpr={[1, 1.5]}`) to prevent overheating on high-density mobile displays. When menus are open, `frameloop="never"` and `<Physics paused>` stop rendering and simulation.
+### Lazy-Loaded Persistent Canvas
+- `Scene.tsx` is loaded with `React.lazy()` and prefetched (`preloadScene()`) when the user interacts with `MainMenu` or `LevelSelect`.
+- Once activated, a single WebGL context persists across levels (`canvasActivated`), while hidden states mark the `<main>` layer `aria-hidden` and `inert`.
+- When menus are open (`active === false`), `frameloop="never"` and `<Physics paused>` halt both rendering and simulation to save CPU/GPU.
+
+### Canvas Configuration & Lighting
+- **Antialiasing & DPR**: `antialias: true`, `powerPreference: 'default'`, and device pixel ratio capped at `dpr={[1, 1.5]}` to preserve frame rate and battery on high-DPI mobile screens.
+- **Backdrop**: Dark space background (`#050807`), atmospheric `fog` (`25` to `70`), and subtle `Stars` (`count={600}`).
 - **Lighting Model**:
-  - `ambientLight` (intensity `0.85`) for overall ambient illumination.
-  - `directionalLight` (intensity `1.6`) positioned at `[12, 18, 12]` with single shadow map allocation (`1024x1024`) and negative shadow bias (`-0.0001`) to eliminate shadow acne without GPU strain.
-  - `hemisphereLight` (`#86efac` sky, `#064e3b` ground, intensity `0.65`) creating natural outdoor voxel bounce lighting.
-- **Camera Rigging & OrbitControls**:
-  - Isometric viewing angle set by default at `[center.x + 14, 15, center.z + 14]`, where `center` is computed from the level's bounding box.
-  - `OrbitControls` configured with `makeDefault` and dynamically updated `target` to ensure smooth 360-degree rotation around the level's true center.
-  - `touches={{ ONE: 0, TWO: 2 }}` maps single-finger touch to orbit rotation (`THREE.TOUCH.ROTATE`) and two-finger touch to pinch zoom (`THREE.TOUCH.DOLLY_PAN`).
+  - `ambientLight` (intensity `0.85`) for uniform ambient readability.
+  - `directionalLight` (intensity `1.6`) at `[12, 18, 12]` with a single `1024×1024` shadow map and `-0.0001` bias to avoid shadow acne without excessive GPU cost.
+  - `hemisphereLight` (`#86efac` sky, `#064e3b` ground, intensity `0.65`) for outdoor voxel bounce lighting.
+
+### Camera Rigging & OrbitControls
+- `getLevelCenter()` computes the horizontal bounding-box center `[cx, 0, cz]` of all blocks in the active level.
+- `CameraSetup` positions the isometric camera at `[cx + 14, 15, cz + 14]` and updates `OrbitControls` target to `[cx, 0, cz]`.
+- `OrbitControls` disables panning (`enablePan={false}`), clamps zoom (`minDistance={6}`, `maxDistance={35}`), enables damping (`0.08`), and maps `touches={{ ONE: 0, TWO: 2 }}` for one-finger orbit and two-finger pinch zoom.
+
+### Resilience & Error Recovery
+- **`AppErrorBoundary`** (`src/main.tsx`): Catches fatal React errors with a retro pixel-styled reload screen.
+- **`CanvasErrorBoundary`** (`src/App.tsx`): Catches 3D renderer crashes and lets the user retry the WebGL scene (`canvasKey` increment) or return to the menu.
+- **WebGL Context Recovery** (`src/components/game/Scene.tsx`): Listens for `webglcontextlost` and `webglcontextrestored`, displaying an assertive `role="alert"` notice while paused.
 
 ---
 
 ## 3. Physics Simulation (Rapier WASM)
 
-- **Shared Config & Headless Simulator**: All physics constants, materials, launch velocity, Chaos ricochet math, and `RunTracker` live in `src/physics/physicsConfig.ts` — shared between the live game and the headless Rapier test runner (`src/physics/simulateLevel.ts`).
-- **Isolated Physics Worlds**: The `<Physics key={level.id}>` provider uses the level ID as its reconciliation key. When changing levels, Rapier unmounts existing rigid bodies cleanly and instantiates fresh colliders.
-- **Continuous Collision Detection (CCD)**: Enabled on the ball (`ccd={true}`) to eliminate tunneling through thin deflectors or boundary walls at high speeds.
-- **Ball Dynamics**:
-  - Mass: `1.5` kg.
-  - Speed presets: `Slow` (3.5), `Normal` (6.5, default), `Fast` (10.0), `Chaos` (15.0).
-  - Restitution, friction, and linear/angular damping scale with the selected speed via `getBallMaterial(speed)`.
-  - Bumper blocks use `restitution: 1.0` with `CoefficientCombineRule.Max` so 45-degree deflectors produce crisp 90-degree turns at every speed.
-- **Controlled Launch**: `setLinvel` initializes the ball along `launchDirection` inside `useFrame` to avoid effect-vs-frame races.
+- **Single Source of Truth (`src/physics/physicsConfig.ts`)**: All constants (`BALL_MASS`, `FIXED_TIMESTEP`, `WIN_RADIUS`, `WIN_HEIGHT`, `STUCK_SPEED`, `STUCK_SECONDS`, `LAUNCH_GRACE_SECONDS`), visual/collider sizes (`CUBE_SIZE`, `BUMPER_SIZE`), ball colors & materials, launch velocity math, Chaos ricochet math, and `RunTracker` are shared between the live game and the headless test runner (`src/physics/simulateLevel.ts`).
+- **Isolated Physics Worlds**: `<Physics key={level.id}>` cleanly tears down and recreates colliders when switching levels.
+- **Continuous Collision Detection (CCD)**: Enabled on the dynamic ball (`ccd={true}`) to eliminate tunneling through thin deflectors or walls.
+- **Dynamic Materials**:
+  - Ball mass: `1.5` kg; fixed timestep `1/60`s.
+  - Restitution, friction, and linear/angular damping scale with the selected speed preset via `getBallMaterial(speed)`.
+  - Bumpers use `restitution: 1.0` with `CoefficientCombineRule.Max` so 45° deflectors produce reliable 90° turns at every speed.
+- **Race-Free Launch**: Initial velocity (`setLinvel`, plus random `angvel` in Chaos mode) is applied inside `useFrame` rather than React effects.
 
 ---
 
 ## 4. State Management (Zustand)
 
-The state layer is divided into three isolated stores following Single Responsibility:
+State is partitioned into three focused stores:
 
-1. **`gameStore`** (`src/store/gameStore.ts`):
-   - Manages phase transitions: `MENU` -> `LEVEL_SELECT` -> `PLAYING` -> `ROLLING` -> `WIN` / `FAIL`.
-   - Tracks current level ID, set of removed block IDs, and active rolling timer.
-   - Atomic action methods ensure level restarts and phase changes cleanly reset timers and block sets.
-2. **`progressStore`** (`src/store/progressStore.ts`):
-   - Persisted to browser `localStorage` (`voxelRollingSave`).
-   - Stores set of unlocked levels and personal-best star ratings (1 to 3 stars) per level.
-3. **`audioStore`** (`src/store/audioStore.ts`):
-   - Persisted user sound volume and mute preferences.
+| Store | File | Persisted | Storage Key | Responsibility |
+| --- | --- | :-: | --- | --- |
+| `useGameStore` | `src/store/gameStore.ts` | No | — | Game phase (`MENU` → `LEVEL_SELECT` → `PLAYING` → `ROLLING` → `WIN` / `FAIL`), `currentLevelId`, `removedBlockIds`, `elapsedTime`, `ballSpeed`, `failReason` |
+| `useProgressStore` | `src/store/progressStore.ts` | Yes | `voxelRollingSave` | Unlocked level IDs and personal-best star ratings (`0–3`), validated on rehydration via `sanitizeProgress()` |
+| `useAudioStore` | `src/store/audioStore.ts` | Yes | `voxelRollingAudio` | `musicVolume`, `sfxVolume` (clamped `0..1`), and `muted` flag |
+
+Guard checks inside `gameStore` actions ensure invalid phase transitions (e.g., `startRoll` outside `PLAYING`, `finishRun` outside `ROLLING`, `removeBlock` during `ROLLING`) are safely ignored.
 
 ---
 
-## 5. Performance & Build Optimizations
+## 5. Retro Arcade Design System, Input & Accessibility
 
-- **Vite Rolldown Manual Chunks**: Heavy runtime libraries are partitioned into dedicated vendor chunks (`three`, `r3f`, `rapier`, `react`), enabling aggressive parallel downloads and browser caching.
-- **Memoized Block Lists**: Level block parsing (`useMemo`) avoids rebuilding the mesh tree every frame.
-- **Zero Heavy Image Assets**: UI icons, logos, favicons, and social cards use vector SVGs and procedural Web Audio API tones, keeping initial download small and load times instant.
+- **Design System (`src/index.css`)**:
+  - Arcade cabinet CSS custom properties (`--arc-bg`, `--arc-panel`, `--arc-border`, `--arc-gold`, `--arc-green`, `--arc-red`).
+  - `Press Start 2P` pixel typography (`font-pixel`), crisp pixel text shadows, and notched 8-bit borders via stepped `box-shadow` (`.pixel-box`, `.pixel-box-gold`, `.pixel-box-red`, `.pixel-btn*`) with no rounded corners.
+  - CRT scanline overlay styling on `MainMenu` and `LevelSelect`, floating Pac-Man style counters in `HUD`, and crisp 8-bit pixel SVG icons (`Icons.tsx`, `StarDisplay.tsx`).
+- **Keyboard Controls (`src/hooks/useArcadeControls.ts`)**: Global listener supporting `Space` (Roll), `R` (Restart), `1–4` (Speed presets), and `Escape` (Stage Select), ignoring held repeats, modifier combos, and form inputs.
+- **Accessibility**:
+  - `useFocusTrap` (`src/hooks/useFocusTrap.ts`) traps keyboard focus inside `WinScreen`/`FailScreen` modals and restores focus on close.
+  - Screen-reader labels on the 3D canvas, live error alerts, hidden decorative SVGs, `inert` background layers, `focus-visible` gold outlines, and viewport zoom enabled.
+
+---
+
+## 6. PWA & SEO
+
+- **PWA**: `public/manifest.webmanifest` (standalone display, maskable & standard PNG icons `192`/`512`, `favicon.svg`) and a minimal production Service Worker (`public/sw.js`) registered in `src/main.tsx` only when `import.meta.env.PROD` is true.
+- **SEO**: Synchronized dynamic `document.title` per screen/level (`src/App.tsx`), JSON-LD schema, Open Graph / Twitter Card metadata (`public/og-image.jpg`, `public/og-image.svg`), `robots.txt`, `sitemap.xml`, and `<noscript>` fallback in `index.html`.
+
+---
+
+## 7. Performance & Build Optimizations
+
+- **Vite 8 / Rolldown Code Splitting (`vite.config.ts`)**:
+  - Eager chunks: `react`, `zustand`
+  - Lazy chunks: `three`, `r3f`, `rapier` (excluded from `modulePreload` so initial Main Menu load never downloads the ~2.26 MB WASM bundle).
+- **Build Speed**: `target: 'es2020'`, `sourcemap: false`, `reportCompressedSize: false`, and `optimizeDeps` pre-bundling for core dependencies.
+- **Incremental TypeScript**: Project references with cached `node_modules/.tmp` `tsbuildinfo` in CI and a dedicated `tsconfig.test.json` for tests.
+- **Zero External Audio / Minimal Assets**: Procedural Web Audio tones, SVG icons, and compressed JPEG backgrounds (`menu-bg.jpg`, `level-select-bg.jpg`, `og-image.jpg`).
